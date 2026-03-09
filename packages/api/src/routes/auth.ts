@@ -28,7 +28,7 @@ authRouter.post('/register', turnstileMiddleware, async c => {
 		return c.json({error: 'Invalid input', issues: parsed.error.issues}, 400)
 
 	const {email, password} = parsed.data
-	const referralCode = (body as any)?.referralCode as string | undefined
+	const referralCode = (body as {referralCode?: string})?.referralCode
 	const db = getDb(c.env.DB)
 
 	const existing = await db

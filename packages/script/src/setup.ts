@@ -11,7 +11,7 @@ import {generateEncryptionKey} from '@stier-ai/util/crypto'
 import {setupD1, setupKV} from './migrate'
 import {$} from 'bun'
 
-async function setSecret(workerName: string, key: string, value: string) {
+async function _setSecret(workerName: string, key: string, value: string) {
 	const proc = Bun.spawn(
 		['bunx', 'wrangler', 'secret', 'put', key, '--name', workerName],
 		{

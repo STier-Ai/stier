@@ -11,7 +11,9 @@ export const keysRouter = new Hono<{Bindings: Env; Variables: Variables}>()
 keysRouter.use('/*', jwtMiddleware)
 
 keysRouter.get('/', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const db = getDb(c.env.DB)
 
 	const keys = await db
@@ -29,7 +31,9 @@ keysRouter.get('/', async c => {
 })
 
 keysRouter.post('/', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const body = await c.req.json().catch(() => ({}))
 	const name = (body as Record<string, string>).name ?? 'Default Key'
 
@@ -53,7 +57,9 @@ keysRouter.post('/', async c => {
 })
 
 keysRouter.delete('/:id', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const keyId = c.req.param('id')
 	const db = getDb(c.env.DB)
 

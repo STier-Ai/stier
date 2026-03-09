@@ -132,7 +132,8 @@ export namespace Crypto {
 			if (derived.length !== stored.length) return false
 			// Constant-time comparison
 			let diff = 0
-			for (let i = 0; i < derived.length; i++) diff |= derived[i]! ^ stored[i]!
+			for (let i = 0; i < derived.length; i++)
+				diff |= (derived[i] ?? 0) ^ (stored[i] ?? 0)
 			return diff === 0
 		} catch {
 			return false

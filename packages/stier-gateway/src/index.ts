@@ -130,7 +130,7 @@ app.get('/v1/models', async c => {
 		},
 	]
 
-	return c.json({object: 'list', data: wellKnown})
+	return c.json({object: 'list', data: [...models, ...wellKnown]})
 })
 
 app.post('/v1/chat/completions', async c => {

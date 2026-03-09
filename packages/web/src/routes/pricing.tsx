@@ -210,10 +210,14 @@ function CrossIcon() {
 }
 
 function CellCheck(props: {value: boolean | string}) {
-	if (typeof props.value === 'string') {
-		return <span class="text-sm text-[var(--fg)]">{props.value}</span>
-	}
-	return <>{props.value ? <CheckIcon /> : <CrossIcon />}</>
+	return (
+		<Show
+			when={typeof props.value === 'string'}
+			fallback={<>{props.value ? <CheckIcon /> : <CrossIcon />}</>}
+		>
+			<span class="text-sm text-[var(--fg)]">{props.value as string}</span>
+		</Show>
+	)
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────

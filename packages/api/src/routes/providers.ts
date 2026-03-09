@@ -13,7 +13,9 @@ export const providersRouter = new Hono<{Bindings: Env; Variables: Variables}>()
 providersRouter.use('/*', jwtMiddleware)
 
 providersRouter.get('/', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const db = getDb(c.env.DB)
 
 	const rows = await db
@@ -30,7 +32,9 @@ providersRouter.get('/', async c => {
 })
 
 providersRouter.post('/', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const body = await c.req.json().catch(() => null)
 	if (!body || !body.provider || !body.apiKey)
 		return c.json({error: 'provider and apiKey are required'}, 400)
@@ -65,7 +69,9 @@ providersRouter.post('/', async c => {
 })
 
 providersRouter.delete('/:id', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const provId = c.req.param('id')
 	const db = getDb(c.env.DB)
 

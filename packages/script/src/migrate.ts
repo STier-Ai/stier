@@ -13,7 +13,7 @@ import {$} from 'bun'
 const DB_NAME = 'stier-db'
 const ROOT = resolve(dirname(import.meta.path), '..', '..', '..')
 const API_CONFIG = resolve(ROOT, 'packages/api/wrangler.toml')
-const MIGRATIONS_DIR = resolve(ROOT, 'packages/api/src/db/migrations')
+const _MIGRATIONS_DIR = resolve(ROOT, 'packages/api/src/db/migrations')
 const command = process.argv[2] ?? 'apply'
 
 export async function runMigrations(cmd: string = 'apply') {

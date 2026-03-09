@@ -19,7 +19,7 @@ export namespace Identifier {
 		crypto.getRandomValues(bytes)
 		let result = ''
 		for (let i = 0; i < length; i++) {
-			result += chars[bytes[i]! % 62]
+			result += chars[(bytes[i] ?? 0) % 62]
 		}
 		return result
 	}

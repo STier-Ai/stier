@@ -9,7 +9,9 @@ export const usageRouter = new Hono<{Bindings: Env; Variables: Variables}>()
 usageRouter.use('/*', jwtMiddleware)
 
 usageRouter.get('/', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const db = getDb(c.env.DB)
 
 	const logs = await db
@@ -23,7 +25,9 @@ usageRouter.get('/', async c => {
 })
 
 usageRouter.get('/summary', async c => {
-	const {sub: userId} = c.get('jwtPayload')!
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
 	const db = getDb(c.env.DB)
 
 	const summary = await db

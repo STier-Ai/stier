@@ -68,12 +68,12 @@ async function computeTotp(
 	)
 	const sig = await crypto.subtle.sign('HMAC', cryptoKey, counterBytes)
 	const hash = new Uint8Array(sig)
-	const offset = hash[hash.length - 1]! & 0x0f
+	const offset = (hash.at(-1) ?? 0) & 0x0f
 	const code =
-		(((hash[offset]! & 0x7f) << 24) |
-			((hash[offset + 1]! & 0xff) << 16) |
-			((hash[offset + 2]! & 0xff) << 8) |
-			(hash[offset + 3]! & 0xff)) %
+		((((hash[offset] ?? 0) & 0x7f) << 24) |
+			(((hash[offset + 1] ?? 0) & 0xff) << 16) |
+			(((hash[offset + 2] ?? 0) & 0xff) << 8) |
+			((hash[offset + 3] ?? 0) & 0xff)) %
 		1_000_000
 	return code.toString().padStart(6, '0')
 }

@@ -150,8 +150,9 @@ oauthRouter.get('/callback', async c => {
 			.where(eq(schema.users.id, user.id))
 	}
 
+	if (!user) return c.redirect(`${webUrl}/auth/error?msg=auth_failed`)
 	const token = await signJwt(
-		{sub: user!.id, email: user!.email, role: user!.role ?? 'user'},
+		{sub: user.id, email: user.email, role: user.role ?? 'user'},
 		c.env.JWT_SECRET,
 	)
 

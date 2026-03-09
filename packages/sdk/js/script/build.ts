@@ -24,7 +24,11 @@ await createClient({
 		},
 		{
 			name: '@hey-api/sdk',
-			instance: 'StierClient',
+			operations: {
+				strategy: 'single',
+				containerName: 'StierClient',
+				methods: 'instance',
+			},
 			exportFromIndex: false,
 			auth: false,
 			paramsStructure: 'flat',

@@ -1,4 +1,10 @@
-import {createEffect, createResource, createSignal, Show} from 'solid-js'
+import {
+	createEffect,
+	createResource,
+	createSignal,
+	Show,
+	untrack,
+} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {CardHeader, Card} from '~/components/ui/Card'
 import {profile, type UserProfile} from '~/lib/api'
@@ -62,7 +68,7 @@ function AccountCard(props: {user: UserProfile}) {
 // ─── Email card ───────────────────────────────────────────────────────────────
 
 function EmailCard(props: {user: UserProfile; onUpdate: () => void}) {
-	const [email, setEmail] = createSignal(props.user.email)
+	const [email, setEmail] = createSignal(untrack(() => props.user.email))
 	const [loading, setLoading] = createSignal(false)
 	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
 		null,
@@ -77,8 +83,11 @@ function EmailCard(props: {user: UserProfile; onUpdate: () => void}) {
 			await profile.updateEmail(email())
 			setMsg({type: 'ok', text: 'Email updated successfully.'})
 			props.onUpdate()
-		} catch (err: any) {
-			setMsg({type: 'err', text: err?.message ?? 'Failed to update email.'})
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to update email.',
+			})
 		} finally {
 			setLoading(false)
 		}
@@ -154,8 +163,11 @@ function PasswordCard(props: {hasPassword: boolean; onUpdate: () => void}) {
 			setNext('')
 			setConfirm('')
 			props.onUpdate()
-		} catch (err: any) {
-			setMsg({type: 'err', text: err?.message ?? 'Failed to update password.'})
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to update password.',
+			})
 		} finally {
 			setLoading(false)
 		}
@@ -231,20 +243,24 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 	)
 
 	// Generate QR code from URI whenever setup changes
-	createEffect(async () => {
+	createEffect(() => {
 		const s = setup()
 		if (!s?.uri) {
 			setQrImg('')
 			return
 		}
-		try {
-			// Dynamic import to keep bundle clean
-			const QRCode = await import('qrcode')
-			const url = await QRCode.default.toDataURL(s.uri, {width: 192, margin: 2})
-			setQrImg(url)
-		} catch {
-			// ignore
-		}
+		void (async () => {
+			try {
+				const QRCode = await import('qrcode')
+				const url = await QRCode.default.toDataURL(s.uri, {
+					width: 192,
+					margin: 2,
+				})
+				setQrImg(url)
+			} catch {
+				// ignore
+			}
+		})()
 	})
 
 	async function startSetup() {
@@ -253,8 +269,11 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 		try {
 			const res = await profile.setup2fa()
 			setSetup(res as {secret: string; uri: string})
-		} catch (err: any) {
-			setMsg({type: 'err', text: err?.message ?? 'Failed to start 2FA setup.'})
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to start 2FA setup.',
+			})
 		} finally {
 			setLoading(false)
 		}
@@ -269,10 +288,13 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 			setSetup(null)
 			setCode('')
 			props.onUpdate()
-		} catch (err: any) {
+		} catch (err: unknown) {
 			setMsg({
 				type: 'err',
-				text: err?.message ?? 'Invalid code. Please try again.',
+				text:
+					err instanceof Error
+						? err.message
+						: 'Invalid code. Please try again.',
 			})
 		} finally {
 			setLoading(false)
@@ -291,10 +313,13 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 			setMsg({type: 'ok', text: '2FA disabled.'})
 			setCode('')
 			props.onUpdate()
-		} catch (err: any) {
+		} catch (err: unknown) {
 			setMsg({
 				type: 'err',
-				text: err?.message ?? 'Invalid code. Please try again.',
+				text:
+					err instanceof Error
+						? err.message
+						: 'Invalid code. Please try again.',
 			})
 		} finally {
 			setLoading(false)
@@ -444,7 +469,7 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 export default function ProfilePage() {
 	const [data, {refetch}] = createResource(() => profile.get())
 
-	const user = () => (data() as any)?.user as UserProfile | undefined
+	const user = () => data()?.user
 
 	return (
 		<DashboardLayout>

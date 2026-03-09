@@ -34,8 +34,8 @@ export default function Login() {
 			} else {
 				navigate('/dashboard')
 			}
-		} catch (err: any) {
-			setError(err?.message ?? 'Login failed')
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : 'Login failed')
 		} finally {
 			setLoading(false)
 		}
@@ -48,8 +48,8 @@ export default function Login() {
 		try {
 			await auth.login2fa({tempToken: tempToken(), code: totpCode()})
 			navigate('/dashboard')
-		} catch (err: any) {
-			setError(err?.message ?? 'Invalid code')
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : 'Invalid code')
 		} finally {
 			setLoading(false)
 		}

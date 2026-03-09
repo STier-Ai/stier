@@ -1,9 +1,9 @@
-import {DashboardLayout} from '~/components/layout/DashboardLayout'
+﻿import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {createResource, createSignal, For, Show} from 'solid-js'
 import {providers, type ProviderEntry} from '~/lib/api'
-import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
+import {Card} from '~/components/ui/Card'
 
 const PROVIDERS = [
 	{id: 'openai', name: 'OpenAI', icon: '🤖', placeholder: 'sk-...'},
@@ -55,8 +55,8 @@ export default function Providers() {
 			setAdding(null)
 			setApiKey('')
 			refetch()
-		} catch (e: any) {
-			setError(e?.message ?? 'Failed to save key')
+		} catch (e: unknown) {
+			setError(e instanceof Error ? e.message : 'Failed to save key')
 		} finally {
 			setSaving(false)
 		}
@@ -92,9 +92,8 @@ export default function Providers() {
 												size="sm"
 												variant="ghost"
 												class="text-red-500"
-												onClick={async () => {
-													await providers.delete(p.id)
-													refetch()
+												onClick={() => {
+													void providers.delete(p.id).then(() => refetch())
 												}}
 											>
 												Remove

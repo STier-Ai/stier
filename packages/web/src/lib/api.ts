@@ -38,7 +38,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 		const body = await res
 			.json()
 			.catch(() => ({error: {message: res.statusText}}))
-		throw new Error((body as any)?.error?.message ?? res.statusText)
+		throw new Error(
+			(body as {error?: {message?: string}})?.error?.message ?? res.statusText,
+		)
 	}
 	return res.json() as T
 }

@@ -47,7 +47,7 @@ export function Sidebar(props: SidebarProps) {
 				<Show when={props.onClose}>
 					<button
 						class="flex items-center justify-center w-7 h-7 rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg)] transition-colors"
-						onClick={props.onClose}
+						onClick={() => props.onClose?.()}
 						aria-label="Close navigation"
 					>
 						<svg

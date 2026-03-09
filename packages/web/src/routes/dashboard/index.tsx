@@ -1,4 +1,4 @@
-import {DashboardLayout} from '~/components/layout/DashboardLayout'
+﻿import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {createResource, createSignal, For, Show} from 'solid-js'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
@@ -48,7 +48,7 @@ export default function Dashboard() {
 							<Button
 								size="sm"
 								variant="outline"
-								onClick={() => copy(newKey()!, 'new')}
+								onClick={() => copy(newKey() ?? '', 'new')}
 							>
 								{copied() === 'new' ? '✓' : 'Copy'}
 							</Button>
@@ -97,9 +97,8 @@ export default function Dashboard() {
 												size="sm"
 												variant="ghost"
 												class="text-red-500"
-												onClick={async () => {
-													await keys.delete(k.id)
-													refetch()
+												onClick={() => {
+													void keys.delete(k.id).then(() => refetch())
 												}}
 											>
 												Revoke

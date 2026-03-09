@@ -40,8 +40,8 @@ export default function Register() {
 				)?.value ?? ''
 			await auth.register({...form(), token, referralCode: refCode()})
 			navigate('/dashboard')
-		} catch (err: any) {
-			setError(err?.message ?? 'Registration failed')
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : 'Registration failed')
 		} finally {
 			setLoading(false)
 		}

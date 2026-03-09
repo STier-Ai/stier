@@ -2,7 +2,7 @@ import z from 'zod'
 
 export abstract class NamedError extends Error {
 	abstract schema(): z.core.$ZodType
-	abstract toObject(): {name: string; data: any}
+	abstract toObject(): {name: string; data: unknown}
 
 	static create<Name extends string, Data extends z.core.$ZodType>(
 		name: Name,
@@ -29,9 +29,12 @@ export abstract class NamedError extends Error {
 				this.name = name
 			}
 
-			static isInstance(input: any): input is InstanceType<typeof result> {
+			static isInstance(input: unknown): input is InstanceType<typeof result> {
 				return (
-					typeof input === 'object' && 'name' in input && input.name === name
+					input !== null &&
+					typeof input === 'object' &&
+					'name' in input &&
+					input.name === name
 				)
 			}
 

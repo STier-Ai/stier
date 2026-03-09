@@ -50,7 +50,10 @@ export default function Playground() {
 
 			if (!res.ok) {
 				const body = await res.json().catch(() => ({}))
-				throw new Error((body as any)?.error?.message ?? res.statusText)
+				throw new Error(
+					(body as {error?: {message?: string}})?.error?.message ??
+						res.statusText,
+				)
 			}
 
 			const data = (await res.json()) as {
@@ -58,8 +61,8 @@ export default function Playground() {
 			}
 			const assistant = data.choices?.[0]?.message?.content ?? ''
 			setMessages(m => [...m, {role: 'assistant', content: assistant}])
-		} catch (e: any) {
-			setError(e?.message ?? 'Request failed')
+		} catch (e: unknown) {
+			setError(e instanceof Error ? e.message : 'Request failed')
 		} finally {
 			setLoading(false)
 		}
