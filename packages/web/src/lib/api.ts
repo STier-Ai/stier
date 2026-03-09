@@ -50,15 +50,37 @@ export const auth = {
 		username: string
 		password: string
 		token: string
+		referralCode?: string
 	}) => req('/auth/register', {method: 'POST', body: JSON.stringify(data)}),
-	login: async (data: {email: string; password: string}) => {
-		const result = await req<{
-			token: string
-			user: {id: string; email: string}
-		}>('/auth/login', {
+	login: async (data: {
+		email: string
+		password: string
+	}): Promise<
+		| {requires2fa: true; tempToken: string}
+		| {requires2fa: false; token: string; user: {id: string; email: string}}
+	> => {
+		const result = await req<
+			| {requires2fa: true; tempToken: string}
+			| {token: string; user: {id: string; email: string}}
+		>('/auth/login', {
 			method: 'POST',
 			body: JSON.stringify(data),
 		})
+		if ('requires2fa' in result && result.requires2fa) {
+			return {requires2fa: true, tempToken: result.tempToken}
+		}
+		const full = result as {token: string; user: {id: string; email: string}}
+		setToken(full.token)
+		return {requires2fa: false, ...full}
+	},
+	login2fa: async (data: {
+		tempToken: string
+		code: string
+	}): Promise<{token: string; user: {id: string; email: string}}> => {
+		const result = await req<{
+			token: string
+			user: {id: string; email: string}
+		}>('/auth/login-2fa', {method: 'POST', body: JSON.stringify(data)})
 		setToken(result.token)
 		return result
 	},
@@ -118,7 +140,20 @@ export const usage = {
 	summary: () => req<{summary: UsageSummary[]}>('/usage/summary'),
 }
 
-// ─── Profile ─────────────────────────────────────────────────────
+// ─── Referrals ───────────────────────────────────────────────────
+export type ReferralTier = {referrals: number; reward: string}
+export type ReferralStats = {
+	referralCode: string | null
+	shareUrl: string | null
+	stats: {total: number; rewarded: number}
+	tiers: ReferralTier[]
+	nextTier: ReferralTier | null
+}
+export const referrals = {
+	stats: () => req<ReferralStats>('/referrals/stats'),
+	use: (code: string) =>
+		req('/referrals/use', {method: 'POST', body: JSON.stringify({code})}),
+}
 export type UserProfile = {
 	id: string
 	email: string

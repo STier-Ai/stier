@@ -1,3 +1,4 @@
+import {referralsRouter} from './routes/referrals'
 import {providersRouter} from './routes/providers'
 import type {JwtPayload} from './middleware/jwt'
 import {profileRouter} from './routes/profile'
@@ -57,6 +58,7 @@ app.route('/providers', providersRouter)
 app.route('/usage', usageRouter)
 app.route('/oauth', oauthRouter)
 app.route('/profile', profileRouter)
+app.route('/referrals', referralsRouter)
 
 app.get('/health', c => c.json({ok: true, service: 'stier-api'}))
 

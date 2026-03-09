@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import('./routes/dashboard/index'))
 const Providers = lazy(() => import('./routes/dashboard/providers'))
 const Usage = lazy(() => import('./routes/dashboard/usage'))
 const Profile = lazy(() => import('./routes/dashboard/profile'))
+const Referrals = lazy(() => import('./routes/dashboard/referrals'))
 const Playground = lazy(() => import('./routes/playground'))
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
 			<Route path="/dashboard/providers" component={Providers} />
 			<Route path="/dashboard/usage" component={Usage} />
 			<Route path="/dashboard/profile" component={Profile} />
+			<Route path="/dashboard/referrals" component={Referrals} />
 			<Route path="/playground" component={Playground} />
 		</Router>
 	)

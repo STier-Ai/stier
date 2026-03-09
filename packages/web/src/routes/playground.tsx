@@ -82,7 +82,7 @@ export default function Playground() {
 							<For each={MODELS}>{m => <option value={m}>{m}</option>}</For>
 						</select>
 					</div>
-					<div class="flex-1 sm:max-w-xs">
+					<div class="flex-1 sm:max-w-xs flex flex-col gap-1">
 						<Input
 							label="stier API key"
 							type="password"
@@ -92,6 +92,16 @@ export default function Playground() {
 								setApiKey(e.currentTarget.value)
 							}
 						/>
+						<p class="text-xs text-[var(--fg-muted)]">
+							Use your stier API key from the{' '}
+							<a
+								href="/dashboard"
+								class="text-[var(--primary)] hover:underline"
+							>
+								Keys page
+							</a>
+							, not your provider API key.
+						</p>
 					</div>
 					<Button size="sm" variant="ghost" onClick={() => setMessages([])}>
 						Clear

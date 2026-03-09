@@ -133,6 +133,7 @@ oauthRouter.get('/callback', async c => {
 			username: githubUser.login,
 			totpSecret: null,
 			totpEnabled: false,
+			referralCode: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		}

@@ -330,7 +330,6 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 							maxlength="6"
 							value={code()}
 							onInput={e => setCode(e.currentTarget.value)}
-							placeholder="000000"
 						/>
 						<Button
 							size="sm"
@@ -402,11 +401,10 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 											maxlength="6"
 											value={code()}
 											onInput={e => setCode(e.currentTarget.value)}
-											placeholder="000000"
 										/>
 										<div class="flex gap-2">
 											<Button size="sm" loading={loading()} onClick={enable}>
-												Verify &amp; Enable
+												Verify & Enable
 											</Button>
 											<Button
 												size="sm"

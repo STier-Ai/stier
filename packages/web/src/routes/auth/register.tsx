@@ -1,8 +1,8 @@
+import {useNavigate, useSearchParams} from '@solidjs/router'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
-import {useNavigate} from '@solidjs/router'
+import {createSignal, Show} from 'solid-js'
 import {Card} from '~/components/ui/Card'
-import {createSignal} from 'solid-js'
 import {auth} from '~/lib/api'
 
 declare global {
@@ -21,6 +21,8 @@ function GitHubIcon() {
 
 export default function Register() {
 	const navigate = useNavigate()
+	const [params] = useSearchParams()
+	const refCode = () => params.ref as string | undefined
 	const [form, setForm] = createSignal({email: '', username: '', password: ''})
 	const [error, setError] = createSignal('')
 	const [loading, setLoading] = createSignal(false)
@@ -36,7 +38,7 @@ export default function Register() {
 						'[name="cf-turnstile-response"]',
 					) as HTMLInputElement
 				)?.value ?? ''
-			await auth.register({...form(), token})
+			await auth.register({...form(), token, referralCode: refCode()})
 			navigate('/dashboard')
 		} catch (err: any) {
 			setError(err?.message ?? 'Registration failed')
@@ -75,6 +77,16 @@ export default function Register() {
 							<span class="text-xs text-[var(--fg-muted)]">or</span>
 							<div class="flex-1 h-px bg-[var(--border)]" />
 						</div>
+
+						<Show when={refCode()}>
+							<div class="flex items-center gap-2 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/5 px-3 py-2">
+								<span class="text-[var(--primary)] text-sm">🎁</span>
+								<p class="text-xs text-[var(--fg-muted)]">
+									Referred by a friend — you'll be linked automatically on
+									sign-up.
+								</p>
+							</div>
+						</Show>
 
 						<form onSubmit={handleSubmit} class="flex flex-col gap-4">
 							<Input

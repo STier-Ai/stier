@@ -1,8 +1,8 @@
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
 import {useNavigate} from '@solidjs/router'
+import {createSignal, Show} from 'solid-js'
 import {Card} from '~/components/ui/Card'
-import {createSignal} from 'solid-js'
 import {auth} from '~/lib/api'
 
 function GitHubIcon() {
@@ -19,15 +19,37 @@ export default function Login() {
 	const [error, setError] = createSignal('')
 	const [loading, setLoading] = createSignal(false)
 
+	// 2FA step state
+	const [tempToken, setTempToken] = createSignal('')
+	const [totpCode, setTotpCode] = createSignal('')
+
 	async function handleSubmit(e: Event) {
 		e.preventDefault()
 		setLoading(true)
 		setError('')
 		try {
-			await auth.login(form())
-			navigate('/dashboard')
+			const result = await auth.login(form())
+			if (result.requires2fa) {
+				setTempToken(result.tempToken)
+			} else {
+				navigate('/dashboard')
+			}
 		} catch (err: any) {
 			setError(err?.message ?? 'Login failed')
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	async function handleTotp(e: Event) {
+		e.preventDefault()
+		setLoading(true)
+		setError('')
+		try {
+			await auth.login2fa({tempToken: tempToken(), code: totpCode()})
+			navigate('/dashboard')
+		} catch (err: any) {
+			setError(err?.message ?? 'Invalid code')
 		} finally {
 			setLoading(false)
 		}
@@ -46,64 +68,130 @@ export default function Login() {
 				</div>
 
 				<Card>
-					<div class="flex flex-col gap-4">
-						{/* GitHub OAuth */}
-						<button
-							type="button"
-							onClick={() => auth.loginWithGitHub()}
-							class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] text-sm font-medium hover:bg-[var(--surface-raised)] transition-colors"
-						>
-							<GitHubIcon />
-							Continue with GitHub
-						</button>
+					<Show
+						when={tempToken()}
+						fallback={
+							<div class="flex flex-col gap-4">
+								{/* GitHub OAuth */}
+								<button
+									type="button"
+									onClick={() => auth.loginWithGitHub()}
+									class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] text-sm font-medium hover:bg-[var(--surface-raised)] transition-colors"
+								>
+									<GitHubIcon />
+									Continue with GitHub
+								</button>
 
-						{/* Divider */}
-						<div class="flex items-center gap-3">
-							<div class="flex-1 h-px bg-[var(--border)]" />
-							<span class="text-xs text-[var(--fg-muted)]">or</span>
-							<div class="flex-1 h-px bg-[var(--border)]" />
+								{/* Divider */}
+								<div class="flex items-center gap-3">
+									<div class="flex-1 h-px bg-[var(--border)]" />
+									<span class="text-xs text-[var(--fg-muted)]">or</span>
+									<div class="flex-1 h-px bg-[var(--border)]" />
+								</div>
+
+								<form onSubmit={handleSubmit} class="flex flex-col gap-4">
+									<Input
+										label="Email"
+										type="email"
+										placeholder="you@example.com"
+										value={form().email}
+										onInput={e =>
+											setForm(f => ({...f, email: e.currentTarget.value}))
+										}
+										required
+									/>
+									<Input
+										label="Password"
+										type="password"
+										placeholder="••••••••"
+										value={form().password}
+										onInput={e =>
+											setForm(f => ({...f, password: e.currentTarget.value}))
+										}
+										required
+									/>
+
+									{error() && <p class="text-sm text-red-500">{error()}</p>}
+
+									<Button type="submit" loading={loading()} class="w-full mt-1">
+										Sign in
+									</Button>
+								</form>
+							</div>
+						}
+					>
+						{/* 2FA challenge step */}
+						<div class="flex flex-col gap-4">
+							<div class="flex items-center gap-3 mb-1">
+								<div class="size-9 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+									<svg
+										class="size-5"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+									>
+										<path
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+										/>
+									</svg>
+								</div>
+								<div>
+									<p class="font-medium text-[var(--fg)] text-sm">
+										Two-factor authentication
+									</p>
+									<p class="text-xs text-[var(--fg-muted)]">
+										Enter the 6-digit code from your authenticator app
+									</p>
+								</div>
+							</div>
+							<form onSubmit={handleTotp} class="flex flex-col gap-4">
+								<Input
+									label="Verification code"
+									type="text"
+									inputmode="numeric"
+									pattern="[0-9]*"
+									maxlength="6"
+									value={totpCode()}
+									onInput={e => setTotpCode(e.currentTarget.value)}
+									autocomplete="one-time-code"
+									autofocus
+								/>
+
+								{error() && <p class="text-sm text-red-500">{error()}</p>}
+
+								<Button type="submit" loading={loading()} class="w-full">
+									Verify
+								</Button>
+								<button
+									type="button"
+									class="text-sm text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors"
+									onClick={() => {
+										setTempToken('')
+										setTotpCode('')
+										setError('')
+									}}
+								>
+									← Back to login
+								</button>
+							</form>
 						</div>
-
-						<form onSubmit={handleSubmit} class="flex flex-col gap-4">
-							<Input
-								label="Email"
-								type="email"
-								placeholder="you@example.com"
-								value={form().email}
-								onInput={e =>
-									setForm(f => ({...f, email: e.currentTarget.value}))
-								}
-								required
-							/>
-							<Input
-								label="Password"
-								type="password"
-								placeholder="••••••••"
-								value={form().password}
-								onInput={e =>
-									setForm(f => ({...f, password: e.currentTarget.value}))
-								}
-								required
-							/>
-
-							{error() && <p class="text-sm text-red-500">{error()}</p>}
-
-							<Button type="submit" loading={loading()} class="w-full mt-1">
-								Sign in
-							</Button>
-						</form>
-					</div>
+					</Show>
 				</Card>
 
-				<p class="mt-4 text-center text-sm text-[var(--fg-muted)]">
-					Don't have an account?{' '}
-					<a
-						href="/auth/register"
-						class="text-[var(--primary)] hover:underline"
-					>
-						Get started free
-					</a>
-				</p>
+				<Show when={!tempToken()}>
+					<p class="mt-4 text-center text-sm text-[var(--fg-muted)]">
+						Don't have an account?{' '}
+						<a
+							href="/auth/register"
+							class="text-[var(--primary)] hover:underline"
+						>
+							Get started free
+						</a>
+					</p>
+				</Show>
 			</div>
 		</div>
 	)

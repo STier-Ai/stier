@@ -3,7 +3,7 @@ import {sqliteTable, text, integer, index} from 'drizzle-orm/sqlite-core'
 export const users = sqliteTable(
 	'users',
 	{
-		id: text('id').primaryKey(), // nanoid
+		id: text('id').primaryKey(),
 		email: text('email').notNull().unique(),
 		passwordHash: text('password_hash').notNull(),
 		githubId: text('github_id'),
@@ -14,6 +14,7 @@ export const users = sqliteTable(
 		totpEnabled: integer('totp_enabled', {mode: 'boolean'})
 			.notNull()
 			.default(false),
+		referralCode: text('referral_code').unique(),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
 			.notNull()
 			.$defaultFn(() => new Date()),
@@ -24,6 +25,31 @@ export const users = sqliteTable(
 	t => [
 		index('users_email_idx').on(t.email),
 		index('users_github_id_idx').on(t.githubId),
+		index('users_referral_code_idx').on(t.referralCode),
+	],
+)
+
+export const referrals = sqliteTable(
+	'referrals',
+	{
+		id: text('id').primaryKey(),
+		referrerId: text('referrer_id')
+			.notNull()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		referredUserId: text('referred_user_id')
+			.notNull()
+			.unique()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		rewardGranted: integer('reward_granted', {mode: 'boolean'})
+			.notNull()
+			.default(false),
+		createdAt: integer('created_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	t => [
+		index('referrals_referrer_idx').on(t.referrerId),
+		index('referrals_referred_idx').on(t.referredUserId),
 	],
 )
 
@@ -34,9 +60,7 @@ export const apiKeys = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => users.id, {onDelete: 'cascade'}),
-		/** The actual stier key prefix shown to users (e.g. "sk-stier-xxxx") */
 		keyPrefix: text('key_prefix').notNull(),
-		/** SHA-256 hash of the full key — used for fast gateway auth via KV */
 		keyHash: text('key_hash').notNull().unique(),
 		name: text('name').notNull().default('Default Key'),
 		lastUsedAt: integer('last_used_at', {mode: 'timestamp_ms'}),
@@ -57,11 +81,8 @@ export const providerKeys = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => users.id, {onDelete: 'cascade'}),
-		/** e.g. "openai", "gemini", "anthropic", "openrouter" */
 		provider: text('provider').notNull(),
-		/** AES-GCM encrypted provider API key */
 		encryptedKey: text('encrypted_key').notNull(),
-		/** Label shown in UI */
 		label: text('label').notNull().default(''),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
 			.notNull()

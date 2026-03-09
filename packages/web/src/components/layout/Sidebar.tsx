@@ -1,4 +1,5 @@
 import {A} from '@solidjs/router'
+import {auth} from '~/lib/api'
 import {Show} from 'solid-js'
 
 interface SidebarProps {
@@ -10,6 +11,7 @@ const navItems = [
 	{href: '/dashboard/providers', label: '🔑 Providers'},
 	{href: '/dashboard/usage', label: '📊 Usage'},
 	{href: '/playground', label: '🧪 Playground'},
+	{href: '/dashboard/referrals', label: '🎁 Referrals'},
 	{href: '/dashboard/profile', label: '👤 Profile'},
 ]
 
@@ -59,11 +61,7 @@ export function Sidebar(props: SidebarProps) {
 			<div class="p-3 border-t border-[var(--border)]">
 				<button
 					class="w-full text-left px-3 py-2 text-sm text-red-500 rounded-lg hover:bg-[var(--bg)] transition-colors"
-					onClick={() =>
-						fetch('/api/auth/logout', {method: 'POST'}).then(
-							() => (location.href = '/'),
-						)
-					}
+					onClick={() => auth.logout().then(() => (location.href = '/'))}
 				>
 					Sign out
 				</button>
