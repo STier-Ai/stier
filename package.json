@@ -16,7 +16,7 @@
 			"packages/sdk/js"
 		],
 		"catalog": {
-			"@cloudflare/workers-types": "4.20251008.0",
+			"@cloudflare/workers-types": "4.20260307.1",
 			"@hono/zod-validator": "0.4.2",
 			"@kobalte/core": "0.13.11",
 			"@octokit/rest": "22.0.0",
@@ -54,20 +54,21 @@
 			"typescript": "5.9.3",
 			"ulid": "3.0.1",
 			"virtua": "0.42.3",
-			"vite": "7.1.4",
+			"vite": "7.3.1",
 			"vite-plugin-solid": "2.11.10",
-			"wrangler": "4.25.0",
+			"wrangler": "4.71.0",
 			"zod": "4.3.6"
 		}
 	},
 	"scripts": {
-		"prebuild": "bun run format && bun run typecheck",
+		"prebuild": "bun run format && bun run lint:fix && bun run typecheck",
 		"build": "bun run turbo build",
 		"deploy": "bun run turbo deploy",
 		"dev": "bun run turbo dev",
 		"format": "prettier . --write",
 		"format:check": "prettier . --check",
 		"lint": "bun run turbo lint",
+		"lint:fix": "bun run turbo lint:fix",
 		"migrate": "bun run turbo migrate",
 		"typecheck": "bun turbo typecheck"
 	},

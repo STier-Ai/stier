@@ -9,6 +9,7 @@
 		"deploy": "vite build && wrangler deploy",
 		"dev": "vite",
 		"lint": "eslint src",
+		"lint:fix": "eslint src --fix",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

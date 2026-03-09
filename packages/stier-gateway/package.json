@@ -11,17 +11,18 @@
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"lint": "eslint src",
+		"lint:fix": "eslint src --fix",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@stier-ai/plugin": "workspace:*",
 		"@stier-ai/util": "workspace:*",
-		"hono": "catalog:",
-		"zod": "catalog:"
+		"hono": "4.12.5",
+		"zod": "4.3.6"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "catalog:",
-		"typescript": "catalog:",
-		"wrangler": "catalog:"
+		"@cloudflare/workers-types": "4.20260307.1",
+		"typescript": "5.9.3",
+		"wrangler": "4.71.0"
 	}
 }
