@@ -162,6 +162,7 @@ subscriptionsRouter.get('/', async c => {
 				},
 		billing: {
 			upgradesEnabled: missingConfig.length === 0,
+			missing: missingConfig,
 			configurationError:
 				missingConfig.length > 0
 					? `Subscriptions are temporarily unavailable (missing: ${missingConfig.join(', ')})`
@@ -188,6 +189,7 @@ subscriptionsRouter.post('/create', async c => {
 			{
 				error: `Subscriptions are temporarily unavailable (missing: ${missingConfig.join(', ')})`,
 				code: 'paypal_not_configured',
+				missing: missingConfig,
 			},
 			503,
 		)
@@ -199,6 +201,9 @@ subscriptionsRouter.post('/create', async c => {
 			{
 				error: `Subscriptions are temporarily unavailable (missing plan id for ${plan})`,
 				code: 'paypal_not_configured',
+				missing: [
+					plan === 'pro' ? 'PAYPAL_PRO_PLAN_ID' : 'PAYPAL_ENTERPRISE_PLAN_ID',
+				],
 			},
 			503,
 		)

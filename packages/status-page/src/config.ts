@@ -3,7 +3,7 @@ import type {StatusConfig} from './types'
 export const statusConfig: StatusConfig = {
 	settings: {
 		title: 'Stier AI Status',
-		url: 'https://status.stier-ai.workers.dev',
+		url: 'https://status-page.stier-ai.workers.dev',
 		logo: 'logo-192x192.png',
 		daysInHistogram: 90,
 		collectResponseTimes: true,

@@ -54,6 +54,17 @@ const worker: ExportedHandler<Env> = {
 	async fetch(request, env, ctx) {
 		const url = new URL(request.url)
 
+		if (url.pathname === '/api/status' && request.method === 'OPTIONS') {
+			return new Response(null, {
+				status: 204,
+				headers: {
+					'access-control-allow-origin': '*',
+					'access-control-allow-methods': 'GET, OPTIONS',
+					'access-control-allow-headers': 'content-type',
+				},
+			})
+		}
+
 		if (url.pathname === '/api/status' && request.method === 'GET') {
 			return handleStatusRequest(env)
 		}

@@ -1,5 +1,5 @@
+import {createMemo, createResource, createSignal, For, onMount} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
-import {createResource, createSignal, For, onMount} from 'solid-js'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
 import {Card} from '~/components/ui/Card'
@@ -10,6 +10,7 @@ const GATEWAY_URL =
 	'https://stier-gateway.stier-ai.workers.dev'
 
 type ModelOption = {id: string; label: string}
+type ProviderId = 'openai' | 'gemini' | 'anthropic' | 'openrouter'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const MODEL_CACHE_KEY = 'stier:playground:models:v1'
@@ -23,14 +24,44 @@ const LIGHTWEIGHT_KEYWORDS = [
 	'small',
 	'free',
 ]
+const PROVIDER_ORDER: ProviderId[] = [
+	'openai',
+	'gemini',
+	'anthropic',
+	'openrouter',
+]
+
+const CURATED_MODELS: Record<ProviderId, Array<{id: string; label: string}>> = {
+	openai: [
+		{id: 'gpt-4o-mini', label: 'GPT-4o Mini'},
+		{id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini'},
+		{id: 'gpt-4.1-nano', label: 'GPT-4.1 Nano'},
+	],
+	gemini: [
+		{id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
+		{id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
+		{id: 'gemini-1.5-flash-8b', label: 'Gemini 1.5 Flash 8B'},
+		{id: 'gemini-3.0-flash-preview', label: 'Gemini 3.0 Flash Preview'},
+	],
+	anthropic: [
+		{id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
+		{id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5'},
+	],
+	openrouter: [
+		{id: 'auto', label: 'OpenRouter Auto'},
+		{id: 'minimax/minimax-m2.5', label: 'MiniMax M2.5'},
+		{id: 'google/gemini-2.0-flash-lite-001', label: 'Gemini 2.0 Flash Lite'},
+	],
+}
 
 const FALLBACK_MODELS: ModelOption[] = [
-	{id: 'openai/gpt-4o-mini', label: 'OpenAI GPT-4o Mini'},
+	{id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini'},
+	{id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 Mini'},
 	{id: 'gemini/gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
-	{id: 'gemini/gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
+	{id: 'gemini/gemini-3.0-flash-preview', label: 'Gemini 3.0 Flash Preview'},
 	{id: 'anthropic/claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
-	{id: 'anthropic/claude-sonnet-4-5', label: 'Claude Sonnet 4.5'},
 	{id: 'openrouter/auto', label: 'OpenRouter Auto'},
+	{id: 'openrouter/minimax/minimax-m2.5', label: 'MiniMax M2.5'},
 ]
 
 type ModelsDevProvider = {
@@ -58,6 +89,32 @@ function dedupeModels(models: ModelOption[]): ModelOption[] {
 		if (seen.has(model.id)) return false
 		seen.add(model.id)
 		return true
+	})
+}
+
+function providerOf(modelId: string): ProviderId {
+	const [provider] = modelId.split('/', 1)
+	if (provider === 'gemini') return 'gemini'
+	if (provider === 'anthropic') return 'anthropic'
+	if (provider === 'openrouter') return 'openrouter'
+	return 'openai'
+}
+
+function providerLabel(provider: ProviderId): string {
+	if (provider === 'openai') return 'OpenAI'
+	if (provider === 'gemini') return 'Gemini'
+	if (provider === 'anthropic') return 'Anthropic'
+	return 'OpenRouter'
+}
+
+function sortModelsByProvider(models: ModelOption[]): ModelOption[] {
+	return [...models].sort((a, b) => {
+		const aProvider = providerOf(a.id)
+		const bProvider = providerOf(b.id)
+		const providerDelta =
+			PROVIDER_ORDER.indexOf(aProvider) - PROVIDER_ORDER.indexOf(bProvider)
+		if (providerDelta !== 0) return providerDelta
+		return a.label.localeCompare(b.label)
 	})
 }
 
@@ -92,6 +149,14 @@ async function fetchLightweightModels(): Promise<ModelOption[]> {
 	const payload = (await res.json()) as Record<string, ModelsDevProvider>
 	const providers = ['openai', 'gemini', 'anthropic', 'openrouter']
 	const result: ModelOption[] = []
+	for (const providerId of PROVIDER_ORDER) {
+		for (const model of CURATED_MODELS[providerId]) {
+			result.push({
+				id: normalizeProviderModel(providerId, model.id),
+				label: model.label,
+			})
+		}
+	}
 
 	for (const providerId of providers) {
 		const provider = payload[providerId]
@@ -106,7 +171,7 @@ async function fetchLightweightModels(): Promise<ModelOption[]> {
 		}
 	}
 
-	return dedupeModels(result).slice(0, 24)
+	return sortModelsByProvider(dedupeModels(result)).slice(0, 36)
 }
 
 type Message = {role: 'user' | 'assistant'; content: string}
@@ -133,6 +198,27 @@ function formatGatewayError(message: string, selectedModel: string): string {
 		return 'Provider key lookup failed. Please retry, then re-save your provider key if this persists.'
 	}
 
+	if (lower.includes('provider api key rejected')) {
+		return 'Provider API key rejected. Update the matching provider key in Dashboard > Providers.'
+	}
+
+	if (
+		lower.includes('429') ||
+		lower.includes('rate limit') ||
+		lower.includes('quota')
+	) {
+		return 'Provider rate limit reached. Retry shortly or choose another model/provider.'
+	}
+
+	if (
+		lower.includes('502') ||
+		lower.includes('503') ||
+		lower.includes('504') ||
+		lower.includes('provider request failed')
+	) {
+		return 'Provider is temporarily unavailable. Try again in a moment or switch model/provider.'
+	}
+
 	return message
 }
 
@@ -148,13 +234,23 @@ export default function Playground() {
 	const [loading, setLoading] = createSignal(false)
 	const [error, setError] = createSignal('')
 	const [ownKeys] = createResource(() => keys.list())
+	const groupedModels = createMemo(() => {
+		const groups: Array<{provider: ProviderId; options: ModelOption[]}> = []
+		for (const provider of PROVIDER_ORDER) {
+			const options = modelOptions().filter(
+				item => providerOf(item.id) === provider,
+			)
+			if (options.length > 0) groups.push({provider, options})
+		}
+		return groups
+	})
 
 	onMount(() => {
 		const saved = localStorage.getItem(LS_KEY)
 		if (saved) setApiKey(saved)
 		const cachedModels = readModelCache()
 		if (cachedModels && cachedModels.length > 0) {
-			setModelOptions(cachedModels)
+			setModelOptions(sortModelsByProvider(cachedModels))
 			setModel(current =>
 				cachedModels.some(candidate => candidate.id === current)
 					? current
@@ -165,7 +261,7 @@ export default function Playground() {
 		void fetchLightweightModels()
 			.then(fetched => {
 				if (fetched.length === 0) return
-				setModelOptions(fetched)
+				setModelOptions(sortModelsByProvider(fetched))
 				writeModelCache(fetched)
 				setModel(current =>
 					fetched.some(candidate => candidate.id === current)
@@ -258,11 +354,17 @@ export default function Playground() {
 							value={model()}
 							onChange={e => setModel(e.currentTarget.value)}
 						>
-							<For each={modelOptions()}>
-								{option => (
-									<option value={option.id}>
-										{option.label} ({option.id})
-									</option>
+							<For each={groupedModels()}>
+								{group => (
+									<optgroup label={providerLabel(group.provider)}>
+										<For each={group.options}>
+											{option => (
+												<option value={option.id}>
+													{option.label} ({option.id})
+												</option>
+											)}
+										</For>
+									</optgroup>
 								)}
 							</For>
 						</select>

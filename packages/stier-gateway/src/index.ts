@@ -19,6 +19,13 @@ const app = new Hono<{Bindings: Env; Variables: Variables}>()
 
 app.use('/*', cors({origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS']}))
 
+function statusFromMessage(message: string): number | null {
+	const match = message.match(/\b([45]\d{2})\b/)
+	if (!match) return null
+	const parsed = Number(match[1])
+	return Number.isFinite(parsed) ? parsed : null
+}
+
 /** Authenticate stier API key from Authorization: Bearer sk-stier-... */
 async function authenticateKey(
 	authHeader: string | undefined,
@@ -172,6 +179,12 @@ app.get('/v1/models', async c => {
 			owned_by: 'google',
 		},
 		{
+			id: 'gemini/gemini-3.0-flash-preview',
+			object: 'model',
+			created: 0,
+			owned_by: 'google',
+		},
+		{
 			id: 'anthropic/claude-sonnet-4-5',
 			object: 'model',
 			created: 0,
@@ -185,6 +198,12 @@ app.get('/v1/models', async c => {
 		},
 		{
 			id: 'openrouter/auto',
+			object: 'model',
+			created: 0,
+			owned_by: 'openrouter',
+		},
+		{
+			id: 'openrouter/minimax/minimax-m2.5',
 			object: 'model',
 			created: 0,
 			owned_by: 'openrouter',
@@ -307,12 +326,14 @@ app.post('/v1/chat/completions', async c => {
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message : 'Provider request failed'
+		const lower = message.toLowerCase()
+		const status = statusFromMessage(message)
 
 		if (
-			message.includes(' 401') ||
-			message.includes(' 403') ||
-			message.includes('error 401') ||
-			message.includes('error 403')
+			status === 401 ||
+			status === 403 ||
+			lower.includes('unauthorized') ||
+			lower.includes('forbidden')
 		) {
 			return c.json(
 				{
@@ -322,6 +343,40 @@ app.post('/v1/chat/completions', async c => {
 					},
 				},
 				400,
+			)
+		}
+
+		if (
+			status === 429 ||
+			lower.includes('rate limit') ||
+			lower.includes('quota')
+		) {
+			return c.json(
+				{
+					error: {
+						message: `Provider rate limit reached for ${providerId}. Retry shortly or switch model/provider.`,
+						type: 'provider_rate_limit_error',
+					},
+				},
+				429,
+			)
+		}
+
+		if (
+			(status !== null && status >= 500) ||
+			lower.includes('timeout') ||
+			lower.includes('timed out') ||
+			lower.includes('service unavailable') ||
+			lower.includes('bad gateway')
+		) {
+			return c.json(
+				{
+					error: {
+						message: `Provider upstream is temporarily unavailable for ${providerId}. Please retry.`,
+						type: 'provider_upstream_error',
+					},
+				},
+				502,
 			)
 		}
 

@@ -328,6 +328,7 @@ export type SubscriptionState = {
 	billing: {
 		upgradesEnabled: boolean
 		configurationError: string | null
+		missing?: string[]
 	}
 }
 export const subscriptions = {

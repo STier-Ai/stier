@@ -214,7 +214,14 @@ function SubscriptionCard() {
 					<Show
 						when={!billing().upgradesEnabled && billing().configurationError}
 					>
-						<p class="text-sm text-amber-500">{billing().configurationError}</p>
+						<div class="text-sm text-amber-500">
+							<p>{billing().configurationError}</p>
+							<Show when={(billing().missing?.length ?? 0) > 0}>
+								<p class="text-xs mt-1 opacity-90">
+									Missing config: {billing().missing?.join(', ')}
+								</p>
+							</Show>
+						</div>
 					</Show>
 				</Show>
 

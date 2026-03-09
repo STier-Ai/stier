@@ -2,7 +2,7 @@ import {createResource, For, Show} from 'solid-js'
 import {Navbar} from '~/components/layout/Navbar'
 
 const STATUS_URL =
-	import.meta.env.VITE_STATUS_URL ?? 'https://status.stier-ai.workers.dev'
+	import.meta.env.VITE_STATUS_URL ?? 'https://status-page.stier-ai.workers.dev'
 
 type StatusPayload = {
 	config: {
@@ -30,7 +30,8 @@ type StatusPayload = {
 }
 
 async function fetchStatus(): Promise<StatusPayload> {
-	const res = await fetch(`${STATUS_URL.replace(/\/$/, '')}/api/status`)
+	const url = `${STATUS_URL.replace(/\/$/, '')}/api/status`
+	const res = await fetch(url)
 	if (!res.ok) throw new Error(`Status service unavailable (${res.status})`)
 	return (await res.json()) as StatusPayload
 }
@@ -117,6 +118,10 @@ export default function StatusPageEmbed() {
 						>
 							<p class="text-sm text-red-500">
 								Failed to load status. Please try again later.
+							</p>
+							<p class="mt-2 text-xs text-[var(--fg-muted)]">
+								Check status API endpoint: {STATUS_URL.replace(/\/$/, '')}
+								/api/status
 							</p>
 						</Show>
 					</Show>
