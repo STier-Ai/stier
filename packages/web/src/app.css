@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+/* ─── Design tokens ────────────────────────────────────────────── */
+@theme {
+	/* Brand */
+	--color-primary-50: #eef2ff;
+	--color-primary-100: #e0e7ff;
+	--color-primary-200: #c7d2fe;
+	--color-primary-300: #a5b4fc;
+	--color-primary-400: #818cf8;
+	--color-primary-500: #6366f1;
+	--color-primary-600: #4f46e5;
+	--color-primary-700: #4338ca;
+	--color-primary-800: #3730a3;
+	--color-primary-900: #312e81;
+
+	/* Neutral scale */
+	--color-surface-50: #fafafa;
+	--color-surface-100: #f5f5f5;
+	--color-surface-200: #e5e5e5;
+	--color-surface-800: #1e1e1e;
+	--color-surface-900: #141414;
+	--color-surface-950: #0a0a0a;
+
+	/* Typography */
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Fira Code', ui-monospace, monospace;
+}
+
+/* ─── Base ─────────────────────────────────────────────────────── */
+:root {
+	color-scheme: light dark;
+}
+
+[data-theme='light'] {
+	--bg: var(--color-surface-50);
+	--bg-card: #ffffff;
+	--fg: #1a1a1a;
+	--fg-muted: #6b7280;
+	--border: var(--color-surface-200);
+	--primary: var(--color-primary-600);
+	--primary-hover: var(--color-primary-700);
+	--primary-fg: #ffffff;
+}
+
+[data-theme='dark'] {
+	--bg: var(--color-surface-950);
+	--bg-card: var(--color-surface-900);
+	--fg: #f5f5f5;
+	--fg-muted: #9ca3af;
+	--border: #2a2a2a;
+	--primary: var(--color-primary-500);
+	--primary-hover: var(--color-primary-400);
+	--primary-fg: #ffffff;
+}
+
+body {
+	background-color: var(--bg);
+	color: var(--fg);
+	font-family: var(--font-sans);
+}

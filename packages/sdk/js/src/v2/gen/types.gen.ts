@@ -1093,7 +1093,7 @@ export type PermissionConfig =
 	| PermissionActionConfig
 
 export type AgentConfig = {
-	model?: string | null
+	model?: string
 	/**
 	 * Default model variant for this agent (applies only when using the agent's configured model).
 	 */
@@ -1143,8 +1143,6 @@ export type AgentConfig = {
 	permission?: PermissionConfig
 	[key: string]:
 		| unknown
-		| string
-		| null
 		| string
 		| number
 		| {
@@ -1401,11 +1399,11 @@ export type Config = {
 	/**
 	 * Model to use in the format of provider/model, eg anthropic/claude-2
 	 */
-	model?: string | null
+	model?: string
 	/**
 	 * Small model to use for tasks like title generation in the format of provider/model
 	 */
-	small_model?: string | null
+	small_model?: string
 	/**
 	 * Default agent to use when none is specified. Must be a primary agent. Falls back to 'code' if not set or if the specified agent is invalid.
 	 */

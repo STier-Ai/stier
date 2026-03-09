@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json.schemastore.org/package.json",
+	"name": "@stier-ai/web",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"deploy": "vite build && wrangler deploy",
+		"dev": "vite",
+		"lint": "tsc --noEmit",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@solidjs/meta": "0.29.4",
+		"@solidjs/router": "0.15.3",
+		"solid-js": "1.9.11",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "catalog:",
+		"@tailwindcss/vite": "4.1.11",
+		"tailwindcss": "4.1.11",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vite-plugin-solid": "^1.8.0",
+		"wrangler": "catalog:"
+	}
+}

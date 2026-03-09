@@ -2,10 +2,10 @@ export * from './gen/types.gen.js'
 
 import {createClient} from './gen/client/client.gen.js'
 import {type Config} from './gen/client/types.gen.js'
-import {KiloClient} from './gen/sdk.gen.js'
-export {type Config as KiloClientConfig, KiloClient}
+import {StierClient} from './gen/sdk.gen.js'
+export {type Config as StierClientConfig, StierClient}
 
-export function createKiloClient(config?: Config & {directory?: string}) {
+export function createStierClient(config?: Config) {
 	if (!config?.fetch) {
 		const customFetch: any = (req: any) => {
 			// @ts-ignore
@@ -18,17 +18,6 @@ export function createKiloClient(config?: Config & {directory?: string}) {
 		}
 	}
 
-	if (config?.directory) {
-		const isNonASCII = /[^\x00-\x7F]/.test(config.directory)
-		const encodedDirectory = isNonASCII
-			? encodeURIComponent(config.directory)
-			: config.directory
-		config.headers = {
-			...config.headers,
-			'x-opencode-directory': encodedDirectory,
-		}
-	}
-
 	const client = createClient(config)
-	return new KiloClient({client})
+	return new StierClient({client})
 }

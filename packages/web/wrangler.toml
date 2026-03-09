@@ -1,0 +1,9 @@
+name = "web"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist/public"
+not_found_handling = "single-page-application"
+
+[vars]
+VITE_API_URL = "https://api.stier-ai.workers.dev"

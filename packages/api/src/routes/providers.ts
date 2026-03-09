@@ -1,0 +1,112 @@
+import {SupportedProviderSchema} from '@stier-ai/util/schema'
+import type {SupportedProvider} from '@stier-ai/util/schema'
+import {encrypt, decrypt} from '@stier-ai/util/crypto'
+import {nanoid} from '@stier-ai/util/identifier'
+import {jwtMiddleware} from '../middleware/jwt'
+import type {Env, Variables} from '../index'
+import {getDb, schema} from '../db/index'
+import {eq, and} from 'drizzle-orm'
+import {Hono} from 'hono'
+
+export const providersRouter = new Hono<{Bindings: Env; Variables: Variables}>()
+
+providersRouter.use('/*', jwtMiddleware)
+
+providersRouter.get('/', async c => {
+	const {sub: userId} = c.get('jwtPayload')!
+	const db = getDb(c.env.DB)
+
+	const rows = await db
+		.select({
+			id: schema.providerKeys.id,
+			provider: schema.providerKeys.provider,
+			label: schema.providerKeys.label,
+			createdAt: schema.providerKeys.createdAt,
+		})
+		.from(schema.providerKeys)
+		.where(eq(schema.providerKeys.userId, userId))
+
+	return c.json({providers: rows})
+})
+
+providersRouter.post('/', async c => {
+	const {sub: userId} = c.get('jwtPayload')!
+	const body = await c.req.json().catch(() => null)
+	if (!body || !body.provider || !body.apiKey)
+		return c.json({error: 'provider and apiKey are required'}, 400)
+
+	const {provider, apiKey, label} = body as {
+		provider: string
+		apiKey: string
+		label?: string
+	}
+
+	if (!SupportedProviderSchema.options.includes(provider as SupportedProvider))
+		return c.json({error: 'Unsupported provider'}, 400)
+
+	const encryptionKey = await c.env.SESSIONS.get('encryption_key')
+	if (!encryptionKey) return c.json({error: 'Server misconfigured'}, 500)
+
+	const encryptedKey = await encrypt(apiKey, encryptionKey)
+	const db = getDb(c.env.DB)
+	const id = nanoid()
+
+	await db.insert(schema.providerKeys).values({
+		id,
+		userId,
+		provider,
+		encryptedKey,
+		label: label ?? provider,
+		createdAt: new Date(),
+	})
+
+	return c.json({id, provider, label: label ?? provider}, 201)
+})
+
+providersRouter.delete('/:id', async c => {
+	const {sub: userId} = c.get('jwtPayload')!
+	const provId = c.req.param('id')
+	const db = getDb(c.env.DB)
+
+	const row = await db
+		.select()
+		.from(schema.providerKeys)
+		.where(eq(schema.providerKeys.id, provId))
+		.get()
+
+	if (!row || row.userId !== userId) return c.json({error: 'Not found'}, 404)
+
+	await db.delete(schema.providerKeys).where(eq(schema.providerKeys.id, provId))
+	return c.json({message: 'Deleted'})
+})
+
+/** Internal endpoint called by stier-gateway to fetch provider keys */
+providersRouter.get('/internal/:userId/:provider', async c => {
+	const reqUserId = c.req.param('userId')
+	const provider = c.req.param('provider')
+
+	// Validate internal service binding request with a shared secret
+	const internalSecret = c.req.header('X-Internal-Secret')
+	if (internalSecret !== c.env.INTERNAL_SECRET)
+		return c.json({error: 'Forbidden'}, 403)
+
+	const encryptionKey = await c.env.SESSIONS.get('encryption_key')
+	if (!encryptionKey) return c.json({error: 'Server misconfigured'}, 500)
+
+	const db = getDb(c.env.DB)
+	const row = await db
+		.select()
+		.from(schema.providerKeys)
+		.where(
+			and(
+				eq(schema.providerKeys.userId, reqUserId),
+				eq(schema.providerKeys.provider, provider),
+			),
+		)
+		.get()
+
+	if (!row) return c.json({error: 'Provider key not found'}, 404)
+
+	const apiKey = await decrypt(row.encryptedKey, encryptionKey)
+	return c.json({apiKey})
+})

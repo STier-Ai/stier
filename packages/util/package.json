@@ -8,6 +8,7 @@
 		"./*": "./src/*.ts"
 	},
 	"scripts": {
+		"lint": "tsc --noEmit",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

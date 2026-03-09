@@ -1,0 +1,32 @@
+name = "api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+preview_urls = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stier-db"
+database_id = "a3a54c6e-063c-413f-99ac-20849c195b47"
+
+[[kv_namespaces]]
+binding = "KEY_INDEX"
+id = "73e167a7433a4ed89240ee699f268c57"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "eb3363a7e2a0412590d46a2938d377be"
+
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAACoQNQmCLsnqX9t5"
+ENVIRONMENT = "production"
+GITHUB_CLIENT_ID = "Ov23li9EdFZmcYPvz2pM"
+GITHUB_OAUTH_REDIRECT = "https://api.stier-ai.workers.dev/oauth/callback"
+WEB_URL = "https://web.stier-ai.workers.dev"
+
+# Set secrets via `wrangler secret put`:
+# JWT_SECRET
+# TURNSTILE_SECRET_KEY
+# GMAIL_PASSWORD
+# ENCRYPTION_KEY  (generated 32-byte base64 key)
+# GITHUB_CLIENT_SECRET

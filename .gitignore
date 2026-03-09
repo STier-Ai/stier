@@ -56,3 +56,7 @@ tsconfig.tsbuildinfo
 */*/*/node_modules
 */*/*/dist
 */*/*/.turbo
+packages/sdk/js/openapi-ts-error-1773053475255.log
+*.log
+*.log.*
+*/*/*.log

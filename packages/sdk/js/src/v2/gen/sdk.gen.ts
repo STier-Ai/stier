@@ -240,7 +240,7 @@ class HeyApiRegistry<T> {
 		const instance = this.instances.get(key ?? this.defaultKey)
 		if (!instance) {
 			throw new Error(
-				`No SDK client found. Create one with "new KiloClient()" to fix this error.`,
+				`No SDK client found. Create one with "new StierClient()" to fix this error.`,
 			)
 		}
 		return instance
@@ -264,10 +264,7 @@ export class Config extends HeyApiClient {
 			GlobalConfigGetResponses,
 			unknown,
 			ThrowOnError
-		>({
-			url: '/global/config',
-			...options,
-		})
+		>({url: '/global/config', ...options})
 	}
 
 	/**
@@ -315,10 +312,7 @@ export class Global extends HeyApiClient {
 			GlobalHealthResponses,
 			unknown,
 			ThrowOnError
-		>({
-			url: '/global/health',
-			...options,
-		})
+		>({url: '/global/health', ...options})
 	}
 
 	/**
@@ -333,10 +327,7 @@ export class Global extends HeyApiClient {
 			GlobalEventResponses,
 			unknown,
 			ThrowOnError
-		>({
-			url: '/global/event',
-			...options,
-		})
+		>({url: '/global/event', ...options})
 	}
 
 	/**
@@ -351,10 +342,7 @@ export class Global extends HeyApiClient {
 			GlobalDisposeResponses,
 			unknown,
 			ThrowOnError
-		>({
-			url: '/global/dispose',
-			...options,
-		})
+		>({url: '/global/dispose', ...options})
 	}
 
 	private _config?: Config
@@ -4254,12 +4242,12 @@ export class Event extends HeyApiClient {
 	}
 }
 
-export class KiloClient extends HeyApiClient {
-	public static readonly __registry = new HeyApiRegistry<KiloClient>()
+export class StierClient extends HeyApiClient {
+	public static readonly __registry = new HeyApiRegistry<StierClient>()
 
 	constructor(args?: {client?: Client; key?: string}) {
 		super(args)
-		KiloClient.__registry.set(this, args?.key)
+		StierClient.__registry.set(this, args?.key)
 	}
 
 	private _global?: Global

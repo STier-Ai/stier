@@ -56,13 +56,19 @@
 			"virtua": "0.42.3",
 			"vite": "7.1.4",
 			"vite-plugin-solid": "2.11.10",
+			"wrangler": "4.25.0",
 			"zod": "4.3.6"
 		}
 	},
 	"scripts": {
 		"prebuild": "bun run format && bun run typecheck",
 		"build": "bun run turbo build",
+		"deploy": "bun run turbo deploy",
+		"dev": "bun run turbo dev",
 		"format": "prettier . --write",
+		"format:check": "prettier . --check",
+		"lint": "bun run turbo lint",
+		"migrate": "bun run turbo migrate",
 		"typecheck": "bun turbo typecheck"
 	},
 	"prettier": "@involvex/prettier-config",

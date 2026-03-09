@@ -1,0 +1,29 @@
+{
+	"name": "@stier-ai/api",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "tsc --noEmit",
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev",
+		"generate": "drizzle-kit generate",
+		"lint": "tsc --noEmit",
+		"migrate": "wrangler d1 migrations apply stier-db --remote",
+		"migrate:local": "wrangler d1 migrations apply stier-db --local",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@stier-ai/plugin": "workspace:*",
+		"@stier-ai/util": "workspace:*",
+		"drizzle-orm": "catalog:",
+		"hono": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "catalog:",
+		"drizzle-kit": "catalog:",
+		"typescript": "catalog:",
+		"wrangler": "catalog:"
+	}
+}

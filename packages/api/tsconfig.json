@@ -1,0 +1,9 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"outDir": "dist",
+		"types": ["@cloudflare/workers-types"]
+	},
+	"include": ["src", "wrangler.toml"]
+}

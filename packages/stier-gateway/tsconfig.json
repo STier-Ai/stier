@@ -1,13 +1,10 @@
 {
-	"extends": "@tsconfig/node22/tsconfig.json",
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		"outDir": "./dist",
-		"rootDir": "./src",
-		"jsx": "preserve",
-		"jsxImportSource": "@opentui/solid",
-		"skipLibCheck": true,
-		"types": ["node"]
+		"types": ["@cloudflare/workers-types"]
 	},
 	"include": ["src/**/*"],
-	"exclude": ["node_modules", "../plugin", "../sdk"]
+	"exclude": ["node_modules"]
 }

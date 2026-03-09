@@ -9,12 +9,9 @@ import {$} from 'bun'
 
 import {createClient} from '@hey-api/openapi-ts'
 
-await $`bun dev generate > ${dir}/openapi.json`.cwd(
-	path.resolve(dir, '../../opencode'),
-)
-
+// Generate the typed SDK client from the existing openapi.json spec
 await createClient({
-	input: './openapi.json',
+	input: '../openapi.json',
 	output: {
 		path: './src/v2/gen',
 		tsConfigPath: path.join(dir, 'tsconfig.json'),
@@ -27,7 +24,7 @@ await createClient({
 		},
 		{
 			name: '@hey-api/sdk',
-			instance: 'KiloClient',
+			instance: 'StierClient',
 			exportFromIndex: false,
 			auth: false,
 			paramsStructure: 'flat',
@@ -35,13 +32,11 @@ await createClient({
 		{
 			name: '@hey-api/client-fetch',
 			exportFromIndex: false,
-			baseUrl: 'http://localhost:4096',
+			baseUrl: 'https://api.stier-ai.workers.dev',
 		},
 	],
 })
 
-await $`bun prettier --write src/gen`
 await $`bun prettier --write src/v2`
 await $`rm -rf dist tsconfig.tsbuildinfo`
 await $`bun tsc`
-await $`rm openapi.json`

@@ -1,21 +1,11 @@
 export * from './client.js'
-export * from './server.js'
 
-import type {ServerOptions} from './server.js'
-import {createKiloServer} from './server.js'
-import {createKiloClient} from './client.js'
+import {createStierClient} from './client.js'
 
-export async function createKilo(options?: ServerOptions) {
-	const server = await createKiloServer({
-		...options,
+export function createStier(baseUrl?: string) {
+	const client = createStierClient({
+		baseUrl: baseUrl ?? 'https://api.stier-ai.workers.dev',
 	})
 
-	const client = createKiloClient({
-		baseUrl: server.url,
-	})
-
-	return {
-		client,
-		server,
-	}
+	return {client}
 }
