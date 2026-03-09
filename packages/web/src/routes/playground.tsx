@@ -21,6 +21,28 @@ type Message = {role: 'user' | 'assistant'; content: string}
 
 const LS_KEY = 'stier:saved-key'
 
+function formatGatewayError(message: string, selectedModel: string): string {
+	const lower = message.toLowerCase()
+
+	if (lower.includes('no api key configured for provider')) {
+		return 'No provider API key is configured for this model. Add it in Dashboard > Providers.'
+	}
+
+	if (
+		selectedModel.startsWith('gemini/') &&
+		lower.includes('401') &&
+		(lower.includes('gemini error') || lower.includes('provider request failed'))
+	) {
+		return 'Gemini API key was rejected (401). Update your Gemini key in Dashboard > Providers.'
+	}
+
+	if (lower.includes('provider key service error')) {
+		return 'Provider key lookup failed. Please retry, then re-save your provider key if this persists.'
+	}
+
+	return message
+}
+
 export default function Playground() {
 	const [model, setModel] = createSignal(MODELS[0])
 	const [apiKey, setApiKey] = createSignal('')
@@ -93,7 +115,8 @@ export default function Playground() {
 			const assistant = data.choices?.[0]?.message?.content ?? ''
 			setMessages(m => [...m, {role: 'assistant', content: assistant}])
 		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : 'Request failed')
+			const raw = e instanceof Error ? e.message : 'Request failed'
+			setError(formatGatewayError(raw, model() ?? ''))
 		} finally {
 			setLoading(false)
 		}
@@ -110,6 +133,7 @@ export default function Playground() {
 						<label class="text-xs text-[var(--fg-muted)]">Model</label>
 						<select
 							class="h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--fg)] outline-none focus:border-[var(--primary)]"
+							title='Model'
 							value={model()}
 							onChange={e => setModel(e.currentTarget.value)}
 						>

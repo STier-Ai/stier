@@ -6,9 +6,7 @@ import {Hono} from 'hono'
 
 export const usageRouter = new Hono<{Bindings: Env; Variables: Variables}>()
 
-usageRouter.use('/*', jwtMiddleware)
-
-usageRouter.get('/', async c => {
+usageRouter.get('/', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
 	if (!payload) return c.json({error: 'Unauthorized'}, 401)
 	const {sub: userId} = payload
@@ -24,7 +22,7 @@ usageRouter.get('/', async c => {
 	return c.json({logs})
 })
 
-usageRouter.get('/summary', async c => {
+usageRouter.get('/summary', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
 	if (!payload) return c.json({error: 'Unauthorized'}, 401)
 	const {sub: userId} = payload

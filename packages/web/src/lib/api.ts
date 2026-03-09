@@ -260,6 +260,12 @@ export type AdminUsersResponse = {
 	limit: number
 	pages: number
 }
+export type AdminUpdateUserInput = {
+	email?: string
+	username?: string | null
+	role?: 'user' | 'admin'
+	verified?: boolean
+}
 export const admin = {
 	stats: () => req<AdminStats>('/admin/stats'),
 	users: (params?: {page?: number; limit?: number; search?: string}) => {
@@ -271,8 +277,23 @@ export const admin = {
 		return req<AdminUsersResponse>(`/admin/users${q ? '?' + q : ''}`)
 	},
 	user: (id: string) => req<AdminUserDetail>(`/admin/users/${id}`),
-	setRole: (id: string, role: 'user' | 'admin') =>
-		req(`/admin/users/${id}`, {method: 'PATCH', body: JSON.stringify({role})}),
+	updateUser: (id: string, input: AdminUpdateUserInput) =>
+		req<{
+			ok: boolean
+			user: {
+				id: string
+				email: string
+				username: string | null
+				role: string
+				verified: boolean
+			}
+		}>(`/admin/users/${id}`, {method: 'PATCH', body: JSON.stringify(input)}),
+	setRole: (id: string, role: 'user' | 'admin') => admin.updateUser(id, {role}),
+	deleteUser: (id: string, mode: 'soft' | 'hard') =>
+		req<{ok: boolean; mode: 'soft' | 'hard'}>(`/admin/users/${id}`, {
+			method: 'DELETE',
+			body: JSON.stringify({mode}),
+		}),
 	logs: (params?: {
 		page?: number
 		limit?: number

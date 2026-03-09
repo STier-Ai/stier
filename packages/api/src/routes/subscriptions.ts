@@ -40,8 +40,19 @@ async function getPayPalToken(env: Env): Promise<string> {
 		},
 		body: 'grant_type=client_credentials',
 	})
-	if (!res.ok) throw new Error('Failed to get PayPal token')
-	const data = (await res.json()) as {access_token: string}
+	if (!res.ok) {
+		const data = (await res.json().catch(() => null)) as {
+			error?: string
+			error_description?: string
+		} | null
+		const details =
+			data?.error_description ??
+			data?.error ??
+			`PayPal responded with ${res.status}`
+		throw new Error(details)
+	}
+	const data = (await res.json()) as {access_token?: string}
+	if (!data.access_token) throw new Error('PayPal token missing in response')
 	return data.access_token
 }
 
@@ -115,13 +126,26 @@ subscriptionsRouter.post('/create', async c => {
 			503,
 		)
 
-	const token = await getPayPalToken(c.env).catch(() => null)
-	if (!token) return c.json({error: 'PayPal service unavailable'}, 503)
+	const tokenResult = await getPayPalToken(c.env)
+		.then(token => ({token, error: null as string | null}))
+		.catch((error: unknown) => ({
+			token: null,
+			error:
+				error instanceof Error ? error.message : 'PayPal token request failed',
+		}))
+	if (!tokenResult.token)
+		return c.json(
+			{
+				error: `PayPal authentication failed: ${tokenResult.error}`,
+				code: 'paypal_auth_failed',
+			},
+			503,
+		)
 
 	const res = await fetch(`${c.env.PAYPAL_BASE_URL}/v1/billing/subscriptions`, {
 		method: 'POST',
 		headers: {
-			Authorization: `Bearer ${token}`,
+			Authorization: `Bearer ${tokenResult.token}`,
 			'Content-Type': 'application/json',
 		},
 		body: JSON.stringify({

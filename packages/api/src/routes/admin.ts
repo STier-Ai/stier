@@ -1,5 +1,6 @@
-import {eq, desc, sql, like, and, gte} from 'drizzle-orm'
+import {eq, desc, sql, like, and, gte, or} from 'drizzle-orm'
 import {adminMiddleware} from '../middleware/admin'
+import {hashPassword} from '@stier-ai/util/crypto'
 import {jwtMiddleware} from '../middleware/jwt'
 import type {Env, Variables} from '../index'
 import {getDb, schema} from '../db/index'
@@ -189,28 +190,203 @@ adminRouter.get('/users/:id', async c => {
 	})
 })
 
-/** PATCH /admin/users/:id — update role */
+/** PATCH /admin/users/:id — update user fields */
 adminRouter.patch('/users/:id', async c => {
 	const userId = c.req.param('id')
+	const actorId = c.get('jwtPayload').sub
 	const body = await c.req.json().catch(() => null)
-	if (!body?.role || !['user', 'admin'].includes(body.role as string))
-		return c.json({error: 'role must be "user" or "admin"'}, 400)
+	if (!body || typeof body !== 'object')
+		return c.json({error: 'Invalid request body'}, 400)
+
+	const updates: {
+		email?: string
+		username?: string | null
+		role?: 'user' | 'admin'
+		verified?: boolean
+		updatedAt?: Date
+	} = {}
+
+	if ('email' in body) {
+		if (typeof body.email !== 'string')
+			return c.json({error: 'email must be a string'}, 400)
+		const email = body.email.trim().toLowerCase()
+		if (!email.includes('@')) return c.json({error: 'email must be valid'}, 400)
+		updates.email = email
+	}
+
+	if ('username' in body) {
+		if (
+			body.username !== null &&
+			body.username !== undefined &&
+			typeof body.username !== 'string'
+		) {
+			return c.json({error: 'username must be a string or null'}, 400)
+		}
+		const usernameValue =
+			typeof body.username === 'string' ? body.username.trim() : ''
+		updates.username = usernameValue ? usernameValue : null
+	}
+
+	if ('role' in body) {
+		if (body.role !== 'user' && body.role !== 'admin')
+			return c.json({error: 'role must be "user" or "admin"'}, 400)
+		updates.role = body.role
+	}
+
+	if ('verified' in body) {
+		if (typeof body.verified !== 'boolean')
+			return c.json({error: 'verified must be a boolean'}, 400)
+		updates.verified = body.verified
+	}
 
 	const db = getDb(c.env.DB)
 	const user = await db
-		.select({id: schema.users.id})
+		.select({
+			id: schema.users.id,
+			email: schema.users.email,
+			username: schema.users.username,
+			role: schema.users.role,
+			verified: schema.users.verified,
+		})
 		.from(schema.users)
 		.where(eq(schema.users.id, userId))
 		.get()
 
 	if (!user) return c.json({error: 'User not found'}, 404)
 
-	await db
-		.update(schema.users)
-		.set({role: body.role as string, updatedAt: new Date()})
-		.where(eq(schema.users.id, userId))
+	if (Object.keys(updates).length === 0)
+		return c.json({error: 'No editable fields provided'}, 400)
 
-	return c.json({ok: true, role: body.role})
+	if (updates.role && user.role === 'admin' && updates.role !== 'admin') {
+		const [adminCountRow] = await db
+			.select({count: sql<number>`count(*)`})
+			.from(schema.users)
+			.where(eq(schema.users.role, 'admin'))
+		if ((adminCountRow?.count ?? 0) <= 1) {
+			return c.json({error: 'Cannot demote the last admin'}, 400)
+		}
+	}
+
+	if (actorId === userId && updates.role && updates.role !== 'admin') {
+		return c.json({error: 'You cannot remove your own admin access'}, 400)
+	}
+
+	updates.updatedAt = new Date()
+
+	try {
+		await db
+			.update(schema.users)
+			.set(updates)
+			.where(eq(schema.users.id, userId))
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			error.message.includes('UNIQUE constraint failed: users.email')
+		) {
+			return c.json({error: 'Email already in use'}, 409)
+		}
+		throw error
+	}
+
+	return c.json({
+		ok: true,
+		user: {
+			id: user.id,
+			email: updates.email ?? user.email,
+			username: updates.username ?? user.username,
+			role: updates.role ?? user.role,
+			verified: updates.verified ?? user.verified,
+		},
+	})
+})
+
+/** DELETE /admin/users/:id — delete or disable a user account */
+adminRouter.delete('/users/:id', async c => {
+	const userId = c.req.param('id')
+	const actorId = c.get('jwtPayload').sub
+	const body = await c.req.json().catch(() => null)
+	const mode =
+		body?.mode === 'hard' ? 'hard' : body?.mode === 'soft' ? 'soft' : null
+	if (!mode) return c.json({error: 'mode must be "soft" or "hard"'}, 400)
+	if (actorId === userId)
+		return c.json({error: 'You cannot delete your own account'}, 400)
+
+	const db = getDb(c.env.DB)
+	const user = await db
+		.select({
+			id: schema.users.id,
+			role: schema.users.role,
+		})
+		.from(schema.users)
+		.where(eq(schema.users.id, userId))
+		.get()
+
+	if (!user) return c.json({error: 'User not found'}, 404)
+
+	if (user.role === 'admin') {
+		const [adminCountRow] = await db
+			.select({count: sql<number>`count(*)`})
+			.from(schema.users)
+			.where(eq(schema.users.role, 'admin'))
+		if ((adminCountRow?.count ?? 0) <= 1) {
+			return c.json({error: 'Cannot remove the last admin'}, 400)
+		}
+	}
+
+	const userKeys = await db
+		.select({keyHash: schema.apiKeys.keyHash})
+		.from(schema.apiKeys)
+		.where(eq(schema.apiKeys.userId, userId))
+
+	for (const row of userKeys) {
+		await c.env.KEY_INDEX.delete(row.keyHash)
+	}
+
+	if (mode === 'soft') {
+		const disabledPasswordHash = await hashPassword(
+			`disabled-${userId}-${crypto.randomUUID()}`,
+		)
+
+		await db
+			.delete(schema.providerKeys)
+			.where(eq(schema.providerKeys.userId, userId))
+		await db.delete(schema.apiKeys).where(eq(schema.apiKeys.userId, userId))
+		await db
+			.update(schema.users)
+			.set({
+				passwordHash: disabledPasswordHash,
+				githubId: null,
+				verifyToken: null,
+				totpSecret: null,
+				totpEnabled: false,
+				verified: false,
+				role: 'user',
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.users.id, userId))
+
+		return c.json({ok: true, mode: 'soft'})
+	}
+
+	await db
+		.delete(schema.providerKeys)
+		.where(eq(schema.providerKeys.userId, userId))
+	await db.delete(schema.apiKeys).where(eq(schema.apiKeys.userId, userId))
+	await db.delete(schema.usageLogs).where(eq(schema.usageLogs.userId, userId))
+	await db
+		.delete(schema.subscriptions)
+		.where(eq(schema.subscriptions.userId, userId))
+	await db
+		.delete(schema.referrals)
+		.where(
+			or(
+				eq(schema.referrals.referrerId, userId),
+				eq(schema.referrals.referredUserId, userId),
+			),
+		)
+	await db.delete(schema.users).where(eq(schema.users.id, userId))
+
+	return c.json({ok: true, mode: 'hard'})
 })
 
 /** GET /admin/logs?page&limit&userId&provider&model&since */
