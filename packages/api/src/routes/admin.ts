@@ -201,7 +201,7 @@ adminRouter.patch('/users/:id', async c => {
 	const updates: {
 		email?: string
 		username?: string | null
-		role?: 'user' | 'admin'
+		role?: 'user' | 'moderator' | 'admin'
 		verified?: boolean
 		updatedAt?: Date
 	} = {}
@@ -228,8 +228,15 @@ adminRouter.patch('/users/:id', async c => {
 	}
 
 	if ('role' in body) {
-		if (body.role !== 'user' && body.role !== 'admin')
-			return c.json({error: 'role must be "user" or "admin"'}, 400)
+		if (
+			body.role !== 'user' &&
+			body.role !== 'moderator' &&
+			body.role !== 'admin'
+		)
+			return c.json(
+				{error: 'role must be "user", "moderator", or "admin"'},
+				400,
+			)
 		updates.role = body.role
 	}
 

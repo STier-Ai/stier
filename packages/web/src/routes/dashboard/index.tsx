@@ -23,7 +23,7 @@ export default function Dashboard() {
 	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
 		null,
 	)
-	const isAdmin = getUserRole() === 'admin'
+	const isStaff = getUserRole() === 'admin' || getUserRole() === 'moderator'
 
 	async function createKey() {
 		setCreating(true)
@@ -140,10 +140,10 @@ export default function Dashboard() {
 			<div class="max-w-3xl">
 				<div class="flex items-center justify-between mb-1">
 					<h1 class="text-2xl font-bold text-[var(--fg)]">API Keys</h1>
-					<Show when={isAdmin}>
+					<Show when={isStaff}>
 						<a href="/dashboard/admin">
 							<Button size="sm" variant="outline">
-								⚙️ Admin Dashboard
+								⚙️ Staff Dashboard
 							</Button>
 						</a>
 					</Show>

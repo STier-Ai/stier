@@ -11,7 +11,7 @@ import {AdminSubnav} from '~/components/layout/AdminSubnav'
 type EditDraft = {
 	email: string
 	username: string
-	role: 'user' | 'admin'
+	role: 'user' | 'moderator' | 'admin'
 	verified: boolean
 }
 
@@ -30,13 +30,16 @@ function getCurrentUserIdFromToken(): string | null {
 
 function RoleBadge(props: {role: string}) {
 	const isAdmin = () => props.role === 'admin'
+	const isModerator = () => props.role === 'moderator'
 	return (
 		<span
 			class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
 			classList={{
 				'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300':
 					isAdmin(),
-				'bg-[var(--bg)] text-[var(--fg-muted)]': !isAdmin(),
+				'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300':
+					isModerator(),
+				'bg-[var(--bg)] text-[var(--fg-muted)]': !isAdmin() && !isModerator(),
 			}}
 		>
 			{props.role}
@@ -88,7 +91,12 @@ export default function AdminUsers() {
 		setEditDraft({
 			email: user.email,
 			username: user.username ?? '',
-			role: user.role === 'admin' ? 'admin' : 'user',
+			role:
+				user.role === 'admin'
+					? 'admin'
+					: user.role === 'moderator'
+						? 'moderator'
+						: 'user',
 			verified: user.verified,
 		})
 	}
@@ -295,12 +303,14 @@ export default function AdminUsers() {
 																		updateDraft({
 																			role: e.currentTarget.value as
 																				| 'user'
+																				| 'moderator'
 																				| 'admin',
 																		})
 																	}
 																	class="border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] rounded-lg px-2 py-1.5 text-sm outline-none focus:border-[var(--primary)]"
 																>
 																	<option value="user">user</option>
+																	<option value="moderator">moderator</option>
 																	<option value="admin">admin</option>
 																</select>
 															</Show>

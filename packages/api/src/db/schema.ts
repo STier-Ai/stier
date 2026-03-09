@@ -143,3 +143,51 @@ export const subscriptions = sqliteTable(
 	},
 	t => [index('subscriptions_user_idx').on(t.userId)],
 )
+
+export const supportTickets = sqliteTable(
+	'support_tickets',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		subject: text('subject').notNull(),
+		category: text('category').notNull().default('general'),
+		status: text('status').notNull().default('open'),
+		attachmentsJson: text('attachments_json').notNull().default('[]'),
+		createdAt: integer('created_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+		updatedAt: integer('updated_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	t => [
+		index('support_tickets_user_idx').on(t.userId),
+		index('support_tickets_status_idx').on(t.status),
+		index('support_tickets_updated_idx').on(t.updatedAt),
+	],
+)
+
+export const supportTicketReplies = sqliteTable(
+	'support_ticket_replies',
+	{
+		id: text('id').primaryKey(),
+		ticketId: text('ticket_id')
+			.notNull()
+			.references(() => supportTickets.id, {onDelete: 'cascade'}),
+		authorUserId: text('author_user_id')
+			.notNull()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		authorRole: text('author_role').notNull().default('user'),
+		message: text('message').notNull(),
+		createdAt: integer('created_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	t => [
+		index('support_ticket_replies_ticket_idx').on(t.ticketId),
+		index('support_ticket_replies_author_idx').on(t.authorUserId),
+		index('support_ticket_replies_created_idx').on(t.createdAt),
+	],
+)

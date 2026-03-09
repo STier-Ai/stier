@@ -7,6 +7,7 @@ not_found_handling = "single-page-application"
 
 [vars]
 VITE_API_URL = "https://api.stier-ai.workers.dev"
+VITE_STATUS_URL = "https://status.stier-ai.workers.dev"
 
 [observability]
 enabled = true

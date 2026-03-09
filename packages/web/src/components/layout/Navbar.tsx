@@ -51,6 +51,15 @@ export function Navbar() {
 					<a href="/docs" class="hover:text-[var(--fg)] transition-colors">
 						Docs
 					</a>
+					<a href="/status" class="hover:text-[var(--fg)] transition-colors">
+						Status
+					</a>
+					<a
+						href="/dashboard/support"
+						class="hover:text-[var(--fg)] transition-colors"
+					>
+						Support
+					</a>
 				</nav>
 
 				{/* Right side */}
@@ -113,6 +122,20 @@ export function Navbar() {
 						onClick={() => setMenuOpen(false)}
 					>
 						Docs
+					</a>
+					<a
+						href="/status"
+						class="block rounded-lg px-3 py-2.5 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] transition-colors"
+						onClick={() => setMenuOpen(false)}
+					>
+						Status
+					</a>
+					<a
+						href="/dashboard/support"
+						class="block rounded-lg px-3 py-2.5 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] transition-colors"
+						onClick={() => setMenuOpen(false)}
+					>
+						Support
 					</a>
 					<div class="mt-1 pt-2 border-t border-[var(--border)] flex flex-col gap-2">
 						<a href="/auth/login" onClick={() => setMenuOpen(false)}>

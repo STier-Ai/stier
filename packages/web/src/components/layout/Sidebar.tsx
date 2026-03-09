@@ -6,19 +6,27 @@ interface SidebarProps {
 	onClose?: () => void
 }
 
-const navItems = [
+type NavItem = {href: string; label: string; exact?: boolean}
+
+const navItems: NavItem[] = [
 	{href: '/dashboard', label: '🏠 Overview', exact: true},
 	{href: '/dashboard/providers', label: '🔑 Providers'},
 	{href: '/dashboard/usage', label: '📊 Usage'},
+	{href: '/dashboard/support', label: '🎫 Support'},
 	{href: '/playground', label: '🧪 Playground'},
 	{href: '/dashboard/referrals', label: '🎁 Referrals'},
 	{href: '/dashboard/profile', label: '👤 Profile'},
 ]
 
-const adminItems = [
+const adminItems: NavItem[] = [
 	{href: '/dashboard/admin', label: '🛡️ Admin', exact: true},
 	{href: '/dashboard/admin/users', label: '👥 Users'},
 	{href: '/dashboard/admin/logs', label: '📋 Logs'},
+	{href: '/dashboard/admin/tickets', label: '🎫 Tickets'},
+]
+
+const moderatorItems: NavItem[] = [
+	{href: '/dashboard/admin/tickets', label: '🎫 Tickets'},
 ]
 
 function getRole(): string | null {
@@ -35,7 +43,12 @@ function getRole(): string | null {
 }
 
 export function Sidebar(props: SidebarProps) {
-	const isAdmin = createMemo(() => getRole() === 'admin')
+	const role = createMemo(() => getRole())
+	const isAdmin = createMemo(() => role() === 'admin')
+	const isStaff = createMemo(() => {
+		const currentRole = role()
+		return currentRole === 'admin' || currentRole === 'moderator'
+	})
 
 	return (
 		<aside class="w-56 min-h-screen border-r border-[var(--border)] bg-[var(--bg-card)] flex flex-col">
@@ -80,12 +93,12 @@ export function Sidebar(props: SidebarProps) {
 						</A>
 					)}
 				</For>
-				<Show when={isAdmin()}>
+				<Show when={isStaff()}>
 					<div class="mt-2 pt-2 border-t border-[var(--border)]">
 						<p class="px-3 py-1 text-xs font-semibold text-[var(--fg-muted)] uppercase tracking-wider">
-							Admin
+							Staff
 						</p>
-						<For each={adminItems}>
+						<For each={isAdmin() ? adminItems : moderatorItems}>
 							{item => (
 								<A
 									href={item.href}

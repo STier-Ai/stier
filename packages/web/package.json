@@ -15,6 +15,7 @@
 	"dependencies": {
 		"@solidjs/meta": "0.29.4",
 		"@solidjs/router": "0.15.3",
+		"@stier-ai/status": "workspace:*",
 		"qrcode": "1.5.4",
 		"solid-js": "1.9.11",
 		"zod": "catalog:"

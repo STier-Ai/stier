@@ -103,6 +103,22 @@ export default function Home() {
 					>
 						GitHub
 					</a>
+					{' · '}
+					<a href="/terms" class="text-[var(--primary)] hover:underline">
+						Terms
+					</a>
+					{' · '}
+					<a href="/privacy" class="text-[var(--primary)] hover:underline">
+						Privacy
+					</a>
+					{' · '}
+					<a href="/security" class="text-[var(--primary)] hover:underline">
+						Security
+					</a>
+					{' · '}
+					<a href="/status" class="text-[var(--primary)] hover:underline">
+						Status
+					</a>
 				</p>
 			</footer>
 		</div>

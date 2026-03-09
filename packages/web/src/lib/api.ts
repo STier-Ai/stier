@@ -263,7 +263,7 @@ export type AdminUsersResponse = {
 export type AdminUpdateUserInput = {
 	email?: string
 	username?: string | null
-	role?: 'user' | 'admin'
+	role?: 'user' | 'moderator' | 'admin'
 	verified?: boolean
 }
 export const admin = {
@@ -288,7 +288,8 @@ export const admin = {
 				verified: boolean
 			}
 		}>(`/admin/users/${id}`, {method: 'PATCH', body: JSON.stringify(input)}),
-	setRole: (id: string, role: 'user' | 'admin') => admin.updateUser(id, {role}),
+	setRole: (id: string, role: 'user' | 'moderator' | 'admin') =>
+		admin.updateUser(id, {role}),
 	deleteUser: (id: string, mode: 'soft' | 'hard') =>
 		req<{ok: boolean; mode: 'soft' | 'hard'}>(`/admin/users/${id}`, {
 			method: 'DELETE',
@@ -360,4 +361,89 @@ export function getUserRole(): string {
 	} catch {
 		return 'user'
 	}
+}
+
+export type TicketStatus = 'open' | 'in_progress' | 'closed'
+
+export type TicketSummary = {
+	id: string
+	userId?: string
+	userEmail?: string
+	subject: string
+	category: string
+	status: TicketStatus
+	attachments: string[]
+	createdAt: string
+	updatedAt: string
+}
+
+export type TicketReply = {
+	id: string
+	ticketId: string
+	authorUserId: string
+	authorRole: string
+	authorEmail?: string | null
+	message: string
+	createdAt: string
+}
+
+export type TicketDetailResponse = {
+	ticket: TicketSummary & {attachmentsJson?: string}
+	replies: TicketReply[]
+}
+
+export const tickets = {
+	listMine: () => req<{tickets: TicketSummary[]}>('/tickets'),
+	create: (input: {
+		subject: string
+		category?: string
+		message: string
+		attachments?: string[]
+	}) =>
+		req<{ok: boolean; id: string}>('/tickets', {
+			method: 'POST',
+			body: JSON.stringify(input),
+		}),
+	getMine: (id: string) => req<TicketDetailResponse>(`/tickets/${id}`),
+	replyMine: (id: string, message: string) =>
+		req<{ok: boolean}>(`/tickets/${id}/replies`, {
+			method: 'POST',
+			body: JSON.stringify({message}),
+		}),
+	listStaff: (params?: {
+		status?: TicketStatus
+		page?: number
+		limit?: number
+	}) => {
+		const qs = new URLSearchParams()
+		if (params?.status) qs.set('status', params.status)
+		if (params?.page) qs.set('page', String(params.page))
+		if (params?.limit) qs.set('limit', String(params.limit))
+		const q = qs.toString()
+		return req<{
+			tickets: TicketSummary[]
+			total: number
+			page: number
+			limit: number
+			pages: number
+		}>(`/tickets/staff${q ? '?' + q : ''}`)
+	},
+	getStaff: (id: string) => req<TicketDetailResponse>(`/tickets/staff/${id}`),
+	replyStaff: (id: string, message: string) =>
+		req<{ok: boolean}>(`/tickets/staff/${id}/replies`, {
+			method: 'POST',
+			body: JSON.stringify({message}),
+		}),
+	setStatus: (id: string, status: TicketStatus) =>
+		req<{ok: boolean; id: string; status: TicketStatus}>(
+			`/tickets/staff/${id}/status`,
+			{
+				method: 'PATCH',
+				body: JSON.stringify({status}),
+			},
+		),
+}
+
+export function isStaffRole(role: string | null | undefined): boolean {
+	return role === 'admin' || role === 'moderator'
 }
