@@ -4,6 +4,7 @@ import type {Env} from '../index'
 export type JwtPayload = {
 	sub: string // userId
 	email: string
+	role: string
 	iat: number
 	exp: number
 }

@@ -162,6 +162,7 @@ export type UserProfile = {
 	totpEnabled: boolean
 	verified: boolean
 	hasPassword: boolean
+	role: string
 	createdAt: string
 }
 export const profile = {
@@ -175,4 +176,103 @@ export const profile = {
 		req('/profile/2fa/enable', {method: 'POST', body: JSON.stringify({code})}),
 	disable2fa: (code: string) =>
 		req('/profile/2fa/disable', {method: 'POST', body: JSON.stringify({code})}),
+}
+
+// ---------- Admin types ----------
+export type AdminStats = {
+	totalUsers: number
+	totalRequests: number
+	requestsToday: number
+	activeUsers7d: number
+	topProviders: {provider: string; count: number; totalTokens: number}[]
+}
+export type AdminUser = {
+	id: string
+	email: string
+	username: string | null
+	role: string
+	verified: boolean
+	totpEnabled: boolean
+	createdAt: string
+	keyCount: number
+	requestCount: number
+}
+export type AdminUserDetail = {
+	user: {
+		id: string
+		email: string
+		username: string | null
+		role: string
+		verified: boolean
+		totpEnabled: boolean
+		createdAt: string
+		updatedAt: string
+	}
+	keys: {
+		id: string
+		name: string
+		keyPrefix: string
+		lastUsedAt: string | null
+		createdAt: string
+	}[]
+	providers: {id: string; provider: string; label: string; createdAt: string}[]
+	recentLogs: AdminLog[]
+}
+export type AdminLog = {
+	id: string
+	userId: string
+	provider: string
+	model: string
+	promptTokens: number
+	completionTokens: number
+	totalTokens: number
+	durationMs?: number | null
+	statusCode?: number | null
+	createdAt: string
+}
+export type AdminLogsResponse = {
+	logs: AdminLog[]
+	total: number
+	page: number
+	limit: number
+	pages: number
+}
+export type AdminUsersResponse = {
+	users: AdminUser[]
+	total: number
+	page: number
+	limit: number
+	pages: number
+}
+export const admin = {
+	stats: () => req<AdminStats>('/admin/stats'),
+	users: (params?: {page?: number; limit?: number; search?: string}) => {
+		const qs = new URLSearchParams()
+		if (params?.page) qs.set('page', String(params.page))
+		if (params?.limit) qs.set('limit', String(params.limit))
+		if (params?.search) qs.set('search', params.search)
+		const q = qs.toString()
+		return req<AdminUsersResponse>(`/admin/users${q ? '?' + q : ''}`)
+	},
+	user: (id: string) => req<AdminUserDetail>(`/admin/users/${id}`),
+	setRole: (id: string, role: 'user' | 'admin') =>
+		req(`/admin/users/${id}`, {method: 'PATCH', body: JSON.stringify({role})}),
+	logs: (params?: {
+		page?: number
+		limit?: number
+		userId?: string
+		provider?: string
+		model?: string
+		since?: string
+	}) => {
+		const qs = new URLSearchParams()
+		if (params?.page) qs.set('page', String(params.page))
+		if (params?.limit) qs.set('limit', String(params.limit))
+		if (params?.userId) qs.set('userId', params.userId)
+		if (params?.provider) qs.set('provider', params.provider)
+		if (params?.model) qs.set('model', params.model)
+		if (params?.since) qs.set('since', params.since)
+		const q = qs.toString()
+		return req<AdminLogsResponse>(`/admin/logs${q ? '?' + q : ''}`)
+	},
 }

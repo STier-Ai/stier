@@ -11,7 +11,7 @@
 		"./providers/*": "./src/providers/*.ts"
 	},
 	"scripts": {
-		"lint": "tsc --noEmit",
+		"lint": "eslint src",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

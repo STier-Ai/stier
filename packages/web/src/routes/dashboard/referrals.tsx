@@ -126,7 +126,9 @@ export default function ReferralsPage() {
 											</div>
 											<p class="mt-1.5 text-xs text-[var(--fg-muted)]">
 												{tier().referrals - s().stats.total} more referral
-												{tier().referrals - s().stats.total !== 1 ? 's' : ''}{' '}
+												{tier().referrals - s().stats.total !== 1
+													? 's'
+													: ''}{' '}
 												until{' '}
 												<strong class="text-[var(--fg)]">
 													{tier().reward}

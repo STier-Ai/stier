@@ -134,6 +134,7 @@ oauthRouter.get('/callback', async c => {
 			totpSecret: null,
 			totpEnabled: false,
 			referralCode: null,
+			role: 'user',
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		}
@@ -150,7 +151,7 @@ oauthRouter.get('/callback', async c => {
 	}
 
 	const token = await signJwt(
-		{sub: user!.id, email: user!.email},
+		{sub: user!.id, email: user!.email, role: user!.role ?? 'user'},
 		c.env.JWT_SECRET,
 	)
 

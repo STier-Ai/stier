@@ -1,6 +1,6 @@
 import {type JSX, splitProps} from 'solid-js'
 
-interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {}
+type CardProps = JSX.HTMLAttributes<HTMLDivElement>
 
 export function Card(props: CardProps) {
 	const [local, rest] = splitProps(props, ['class', 'children'])

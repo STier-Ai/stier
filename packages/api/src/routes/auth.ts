@@ -110,7 +110,7 @@ authRouter.post('/login', async c => {
 	}
 
 	const token = await signJwt(
-		{sub: user.id, email: user.email},
+		{sub: user.id, email: user.email, role: user.role},
 		c.env.JWT_SECRET,
 	)
 
@@ -119,7 +119,10 @@ authRouter.post('/login', async c => {
 		`auth=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`,
 	)
 
-	return c.json({token, user: {id: user.id, email: user.email}})
+	return c.json({
+		token,
+		user: {id: user.id, email: user.email, role: user.role},
+	})
 })
 
 /** Second step of login when 2FA is enabled */
@@ -150,7 +153,7 @@ authRouter.post('/login-2fa', async c => {
 	await c.env.SESSIONS.delete(`2fa:${tempToken}`)
 
 	const token = await signJwt(
-		{sub: user.id, email: user.email},
+		{sub: user.id, email: user.email, role: user.role},
 		c.env.JWT_SECRET,
 	)
 
@@ -159,7 +162,10 @@ authRouter.post('/login-2fa', async c => {
 		`auth=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`,
 	)
 
-	return c.json({token, user: {id: user.id, email: user.email}})
+	return c.json({
+		token,
+		user: {id: user.id, email: user.email, role: user.role},
+	})
 })
 
 authRouter.post('/logout', async c => {

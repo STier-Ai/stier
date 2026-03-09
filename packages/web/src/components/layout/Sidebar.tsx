@@ -1,6 +1,6 @@
+import {createMemo, For, Show} from 'solid-js'
 import {A} from '@solidjs/router'
 import {auth} from '~/lib/api'
-import {Show} from 'solid-js'
 
 interface SidebarProps {
 	onClose?: () => void
@@ -15,7 +15,28 @@ const navItems = [
 	{href: '/dashboard/profile', label: '👤 Profile'},
 ]
 
+const adminItems = [
+	{href: '/dashboard/admin', label: '🛡️ Admin', exact: true},
+	{href: '/dashboard/admin/users', label: '👥 Users'},
+	{href: '/dashboard/admin/logs', label: '📋 Logs'},
+]
+
+function getRole(): string | null {
+	try {
+		const token = localStorage.getItem('token')
+		if (!token) return null
+		const part = token.split('.')[1]
+		if (!part) return null
+		const payload = JSON.parse(atob(part))
+		return (payload as {role?: string}).role ?? null
+	} catch {
+		return null
+	}
+}
+
 export function Sidebar(props: SidebarProps) {
+	const isAdmin = createMemo(() => getRole() === 'admin')
+
 	return (
 		<aside class="w-56 min-h-screen border-r border-[var(--border)] bg-[var(--bg-card)] flex flex-col">
 			<div class="px-4 h-14 flex items-center justify-between border-b border-[var(--border)]">
@@ -46,17 +67,39 @@ export function Sidebar(props: SidebarProps) {
 				</Show>
 			</div>
 			<nav class="flex-1 p-3 flex flex-col gap-1">
-				{navItems.map(item => (
-					<A
-						href={item.href}
-						end={item.exact}
-						class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] transition-colors"
-						activeClass="bg-[var(--primary)]/10 text-[var(--primary)] font-medium"
-						onClick={props.onClose}
-					>
-						{item.label}
-					</A>
-				))}
+				<For each={navItems}>
+					{item => (
+						<A
+							href={item.href}
+							end={item.exact}
+							class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] transition-colors"
+							activeClass="bg-[var(--primary)]/10 text-[var(--primary)] font-medium"
+							onClick={props.onClose}
+						>
+							{item.label}
+						</A>
+					)}
+				</For>
+				<Show when={isAdmin()}>
+					<div class="mt-2 pt-2 border-t border-[var(--border)]">
+						<p class="px-3 py-1 text-xs font-semibold text-[var(--fg-muted)] uppercase tracking-wider">
+							Admin
+						</p>
+						<For each={adminItems}>
+							{item => (
+								<A
+									href={item.href}
+									end={item.exact}
+									class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] transition-colors"
+									activeClass="bg-[var(--primary)]/10 text-[var(--primary)] font-medium"
+									onClick={props.onClose}
+								>
+									{item.label}
+								</A>
+							)}
+						</For>
+					</div>
+				</Show>
 			</nav>
 			<div class="p-3 border-t border-[var(--border)]">
 				<button

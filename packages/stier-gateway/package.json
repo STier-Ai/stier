@@ -10,7 +10,7 @@
 		"build": "tsc --noEmit",
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
-		"lint": "tsc --noEmit",
+		"lint": "eslint src",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
