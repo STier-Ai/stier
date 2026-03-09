@@ -1,0 +1,14 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@stier-ai/script",
+	"version": "7.0.40",
+	"license": "MIT",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"@types/bun": "1.3.10"
+	},
+	"peerDependencies": {}
+}

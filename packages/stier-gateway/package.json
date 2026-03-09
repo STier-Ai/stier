@@ -1,0 +1,63 @@
+{
+	"$schema": "https://json.schemastore.org/package.json",
+	"name": "@stier-ai/stier-gateway",
+	"version": "7.0.40",
+	"description": "Unified Gateway package for OpenCode - authentication, provider, and API integration",
+	"keywords": [
+		"kilo",
+		"kilocode",
+		"opencode",
+		"auth",
+		"plugin",
+		"provider",
+		"ai",
+		"llm"
+	],
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./tui": "./src/tui.ts"
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc",
+		"typecheck": "tsgo --noEmit"
+	},
+	"dependencies": {
+		"@clack/prompts": "1.1.0",
+		"@kilocode/sdk": "workspace:*",
+		"@openrouter/ai-sdk-provider": "1.5.4",
+		"@stier-ai/plugin": "workspace:*",
+		"ai": "catalog:",
+		"open": "10.1.2",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@opentui/core": "0.1.86",
+		"@opentui/solid": "0.1.86",
+		"@tsconfig/node22": "catalog:",
+		"@types/node": "catalog:",
+		"@typescript/native-preview": "catalog:",
+		"solid-js": "1.9.11",
+		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"@opentui/core": "*",
+		"@opentui/solid": "*",
+		"solid-js": "*"
+	},
+	"peerDependenciesMeta": {
+		"@opentui/core": {
+			"optional": true
+		},
+		"@opentui/solid": {
+			"optional": true
+		},
+		"solid-js": {
+			"optional": true
+		}
+	}
+}
