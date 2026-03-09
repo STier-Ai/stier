@@ -117,3 +117,27 @@ export const usage = {
 	list: (limit = 50) => req<{usage: UsageEntry[]}>(`/usage?limit=${limit}`),
 	summary: () => req<{summary: UsageSummary[]}>('/usage/summary'),
 }
+
+// ─── Profile ─────────────────────────────────────────────────────
+export type UserProfile = {
+	id: string
+	email: string
+	username: string | null
+	githubId: string | null
+	totpEnabled: boolean
+	verified: boolean
+	hasPassword: boolean
+	createdAt: string
+}
+export const profile = {
+	get: () => req<{user: UserProfile}>('/profile'),
+	updateEmail: (email: string) =>
+		req('/profile/email', {method: 'PATCH', body: JSON.stringify({email})}),
+	updatePassword: (data: {currentPassword?: string; newPassword: string}) =>
+		req('/profile/password', {method: 'PATCH', body: JSON.stringify(data)}),
+	setup2fa: () => req<{secret: string; uri: string}>('/profile/2fa/setup'),
+	enable2fa: (code: string) =>
+		req('/profile/2fa/enable', {method: 'POST', body: JSON.stringify({code})}),
+	disable2fa: (code: string) =>
+		req('/profile/2fa/disable', {method: 'POST', body: JSON.stringify({code})}),
+}

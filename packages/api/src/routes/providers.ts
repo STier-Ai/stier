@@ -44,8 +44,9 @@ providersRouter.post('/', async c => {
 	if (!SupportedProviderSchema.options.includes(provider as SupportedProvider))
 		return c.json({error: 'Unsupported provider'}, 400)
 
-	const encryptionKey = await c.env.SESSIONS.get('encryption_key')
-	if (!encryptionKey) return c.json({error: 'Server misconfigured'}, 500)
+	const encryptionKey = c.env.ENCRYPTION_KEY
+	if (!encryptionKey)
+		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
 
 	const encryptedKey = await encrypt(apiKey, encryptionKey)
 	const db = getDb(c.env.DB)
@@ -90,8 +91,9 @@ providersRouter.get('/internal/:userId/:provider', async c => {
 	if (internalSecret !== c.env.INTERNAL_SECRET)
 		return c.json({error: 'Forbidden'}, 403)
 
-	const encryptionKey = await c.env.SESSIONS.get('encryption_key')
-	if (!encryptionKey) return c.json({error: 'Server misconfigured'}, 500)
+	const encryptionKey = c.env.ENCRYPTION_KEY
+	if (!encryptionKey)
+		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
 
 	const db = getDb(c.env.DB)
 	const row = await db

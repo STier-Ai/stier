@@ -131,6 +131,8 @@ oauthRouter.get('/callback', async c => {
 			verifyToken: null,
 			githubId: githubIdStr,
 			username: githubUser.login,
+			totpSecret: null,
+			totpEnabled: false,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		}
@@ -147,7 +149,7 @@ oauthRouter.get('/callback', async c => {
 	}
 
 	const token = await signJwt(
-		{sub: user.id, email: user.email},
+		{sub: user!.id, email: user!.email},
 		c.env.JWT_SECRET,
 	)
 

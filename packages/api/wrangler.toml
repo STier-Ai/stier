@@ -8,6 +8,7 @@ preview_urls = true
 binding = "DB"
 database_name = "stier-db"
 database_id = "a3a54c6e-063c-413f-99ac-20849c195b47"
+migrations_dir = "src/db/migrations"
 
 [[kv_namespaces]]
 binding = "KEY_INDEX"
@@ -23,6 +24,16 @@ ENVIRONMENT = "production"
 GITHUB_CLIENT_ID = "Ov23li9EdFZmcYPvz2pM"
 GITHUB_OAUTH_REDIRECT = "https://api.stier-ai.workers.dev/oauth/callback"
 WEB_URL = "https://web.stier-ai.workers.dev"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+persist = true
+invocation_logs = true
 
 # Set secrets via `wrangler secret put`:
 # JWT_SECRET

@@ -10,6 +10,10 @@ export const users = sqliteTable(
 		username: text('username'),
 		verified: integer('verified', {mode: 'boolean'}).notNull().default(false),
 		verifyToken: text('verify_token'),
+		totpSecret: text('totp_secret'),
+		totpEnabled: integer('totp_enabled', {mode: 'boolean'})
+			.notNull()
+			.default(false),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
 			.notNull()
 			.$defaultFn(() => new Date()),

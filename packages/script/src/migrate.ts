@@ -7,23 +7,30 @@
  *
  * Requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in environment.
  */
+import {resolve, dirname} from 'node:path'
 import {$} from 'bun'
 
 const DB_NAME = 'stier-db'
-const MIGRATIONS_DIR = 'packages/api/src/db/migrations'
+const ROOT = resolve(dirname(import.meta.path), '..', '..', '..')
+const API_CONFIG = resolve(ROOT, 'packages/api/wrangler.toml')
+const MIGRATIONS_DIR = resolve(ROOT, 'packages/api/src/db/migrations')
 const command = process.argv[2] ?? 'apply'
 
 export async function runMigrations(cmd: string = 'apply') {
 	switch (cmd) {
 		case 'apply':
 			console.log(`\n📦 Applying D1 migrations to ${DB_NAME}…`)
-			await $`bunx wrangler d1 migrations apply ${DB_NAME} --config packages/api/wrangler.toml`
+			await $`bunx wrangler d1 migrations apply ${DB_NAME} --config ${API_CONFIG}`.cwd(
+				ROOT,
+			)
 			console.log('✅ Migrations applied')
 			break
 
 		case 'list':
 			console.log(`\n📋 Listing migrations for ${DB_NAME}…`)
-			await $`bunx wrangler d1 migrations list ${DB_NAME} --config packages/api/wrangler.toml`
+			await $`bunx wrangler d1 migrations list ${DB_NAME} --config ${API_CONFIG}`.cwd(
+				ROOT,
+			)
 			break
 
 		case 'create': {
@@ -33,7 +40,9 @@ export async function runMigrations(cmd: string = 'apply') {
 				process.exit(1)
 			}
 			console.log(`\n📝 Creating migration: ${name}`)
-			await $`bunx wrangler d1 migrations create ${DB_NAME} ${name} --config packages/api/wrangler.toml`
+			await $`bunx wrangler d1 migrations create ${DB_NAME} ${name} --config ${API_CONFIG}`.cwd(
+				ROOT,
+			)
 			break
 		}
 

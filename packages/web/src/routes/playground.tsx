@@ -1,4 +1,4 @@
-import {Sidebar} from '~/components/layout/Sidebar'
+import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
 import {createSignal, For} from 'solid-js'
@@ -66,13 +66,12 @@ export default function Playground() {
 	}
 
 	return (
-		<div class="flex min-h-screen bg-[var(--bg)]">
-			<Sidebar />
-			<main class="flex-1 flex flex-col p-8 overflow-hidden">
+		<DashboardLayout>
+			<div class="flex flex-col h-full">
 				<h1 class="text-2xl font-bold text-[var(--fg)] mb-4">Playground</h1>
 
 				{/* Config bar */}
-				<div class="flex flex-wrap items-end gap-3 mb-4">
+				<div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3 mb-4">
 					<div class="flex flex-col gap-1">
 						<label class="text-xs text-[var(--fg-muted)]">Model</label>
 						<select
@@ -83,28 +82,29 @@ export default function Playground() {
 							<For each={MODELS}>{m => <option value={m}>{m}</option>}</For>
 						</select>
 					</div>
-					<Input
-						label="stier API key"
-						type="password"
-						placeholder="sk-stier-..."
-						value={apiKey()}
-						onInput={(e: InputEvent & {currentTarget: HTMLInputElement}) =>
-							setApiKey(e.currentTarget.value)
-						}
-						class="w-64"
-					/>
+					<div class="flex-1 sm:max-w-xs">
+						<Input
+							label="stier API key"
+							type="password"
+							placeholder="sk-stier-..."
+							value={apiKey()}
+							onInput={(e: InputEvent & {currentTarget: HTMLInputElement}) =>
+								setApiKey(e.currentTarget.value)
+							}
+						/>
+					</div>
 					<Button size="sm" variant="ghost" onClick={() => setMessages([])}>
 						Clear
 					</Button>
 				</div>
 
 				{/* Chat window */}
-				<Card class="flex-1 flex flex-col min-h-0 p-4">
+				<Card class="flex flex-col min-h-[400px] sm:flex-1 p-4">
 					<div class="flex-1 overflow-y-auto flex flex-col gap-3 mb-4">
 						<For each={messages()}>
 							{m => (
 								<div
-									class={`max-w-[80%] rounded-xl px-4 py-3 text-sm ${
+									class={`max-w-[85%] rounded-xl px-4 py-3 text-sm ${
 										m.role === 'user'
 											? 'ml-auto bg-[var(--primary)] text-[var(--primary-fg)]'
 											: 'mr-auto bg-[var(--bg)] text-[var(--fg)] border border-[var(--border)]'
@@ -148,7 +148,7 @@ export default function Playground() {
 						</Button>
 					</div>
 				</Card>
-			</main>
-		</div>
+			</div>
+		</DashboardLayout>
 	)
 }

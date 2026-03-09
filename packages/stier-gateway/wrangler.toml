@@ -13,5 +13,10 @@ ACCOUNT_ID = "6108cdbbffae120e814b99ce0feced7d"
 GATEWAY_ID = "stier-gateway"
 API_URL = "https://api.stier-ai.workers.dev"
 
+[observability]
+[observability.logs]
+enabled = true
+invocation_logs = true
+
 # Secrets (wrangler secret put):
 # INTERNAL_SECRET

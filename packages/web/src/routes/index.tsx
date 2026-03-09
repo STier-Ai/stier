@@ -41,32 +41,34 @@ export default function Home() {
 			<Navbar />
 
 			{/* Hero */}
-			<section class="mx-auto max-w-4xl px-4 py-24 text-center">
+			<section class="mx-auto max-w-4xl px-4 py-16 sm:py-24 text-center">
 				<span class="inline-block mb-4 rounded-full bg-[var(--primary)]/10 px-4 py-1 text-sm font-medium text-[var(--primary)]">
 					Now in open beta
 				</span>
-				<h1 class="text-5xl font-bold text-[var(--fg)] leading-tight mb-6">
+				<h1 class="text-3xl sm:text-5xl font-bold text-[var(--fg)] leading-tight mb-6">
 					One gateway for
 					<br />
 					<span class="text-[var(--primary)]">all your LLMs</span>
 				</h1>
-				<p class="text-xl text-[var(--fg-muted)] max-w-xl mx-auto mb-10">
+				<p class="text-lg sm:text-xl text-[var(--fg-muted)] max-w-xl mx-auto mb-10">
 					Add your OpenAI, Gemini, and Anthropic keys once. Get a single
 					endpoint and API key that routes to all of them — for free.
 				</p>
-				<div class="flex items-center justify-center gap-3">
-					<a href="/auth/register">
-						<Button size="lg">Get started free</Button>
+				<div class="flex flex-col sm:flex-row items-center justify-center gap-3 px-4 sm:px-0">
+					<a href="/auth/register" class="w-full sm:w-auto">
+						<Button size="lg" class="w-full">
+							Get started free
+						</Button>
 					</a>
-					<a href="/docs">
-						<Button size="lg" variant="outline">
+					<a href="/docs" class="w-full sm:w-auto">
+						<Button size="lg" variant="outline" class="w-full">
 							View docs
 						</Button>
 					</a>
 				</div>
 
 				{/* Code snippet */}
-				<div class="mt-14 text-left bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-6 font-mono text-sm overflow-x-auto">
+				<div class="mt-14 text-left bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 font-mono text-xs sm:text-sm overflow-x-auto">
 					<pre class="text-[var(--fg-muted)]">{`curl https://gateway.stier.ai/v1/chat/completions \\
   -H "Authorization: Bearer sk-stier-..." \\
   -d '{"model":"openai/gpt-4o","messages":[{"role":"user","content":"Hi"}]}'`}</pre>

@@ -57,6 +57,15 @@ export const SupportedProviderSchema = z.enum([
 	'anthropic',
 	'openrouter',
 	'workers-ai',
+	'groq',
+	'mistral',
+	'cohere',
+	'perplexity',
+	'together',
+	'xai',
+	'deepseek',
+	'fireworks',
+	'azure-openai',
 ])
 
 export type SupportedProvider = z.infer<typeof SupportedProviderSchema>
