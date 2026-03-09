@@ -31,7 +31,8 @@ function formatGatewayError(message: string, selectedModel: string): string {
 	if (
 		selectedModel.startsWith('gemini/') &&
 		lower.includes('401') &&
-		(lower.includes('gemini error') || lower.includes('provider request failed'))
+		(lower.includes('gemini error') ||
+			lower.includes('provider request failed'))
 	) {
 		return 'Gemini API key was rejected (401). Update your Gemini key in Dashboard > Providers.'
 	}
@@ -133,7 +134,7 @@ export default function Playground() {
 						<label class="text-xs text-[var(--fg-muted)]">Model</label>
 						<select
 							class="h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--fg)] outline-none focus:border-[var(--primary)]"
-							title='Model'
+							title="Model"
 							value={model()}
 							onChange={e => setModel(e.currentTarget.value)}
 						>

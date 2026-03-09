@@ -1,0 +1,52 @@
+import type {StatusConfig} from './types'
+
+export const statusConfig: StatusConfig = {
+	settings: {
+		title: 'Stier AI Status',
+		url: 'https://status.stier-ai.workers.dev',
+		logo: 'logo-192x192.png',
+		daysInHistogram: 90,
+		collectResponseTimes: true,
+		userAgent: 'stier-ai-status-page',
+		allMonitorsOperational: 'All Systems Operational',
+		notAllMonitorsOperational: 'Not All Systems Operational',
+		monitorLabelOperational: 'Operational',
+		monitorLabelNotOperational: 'Not Operational',
+		monitorLabelNoData: 'No data',
+		dayInHistogramNoData: 'No data',
+		dayInHistogramOperational: 'All good',
+		dayInHistogramNotOperational: 'incident(s)',
+	},
+	monitors: [
+		{
+			id: 'api-stier-ai',
+			name: 'API',
+			description: 'Stier AI REST API',
+			url: 'https://api.stier-ai.workers.dev/',
+			method: 'GET',
+			expectStatus: 200,
+			followRedirect: false,
+			linkable: true,
+		},
+		{
+			id: 'web-stier-ai',
+			name: 'Web',
+			description: 'Stier AI Web Application',
+			url: 'https://web.stier-ai.workers.dev/',
+			method: 'GET',
+			expectStatus: 200,
+			followRedirect: false,
+			linkable: true,
+		},
+		{
+			id: 'stier-gateway',
+			name: 'Gateway',
+			description: 'Stier AI Gateway',
+			url: 'https://stier-gateway.stier-ai.workers.dev/',
+			method: 'GET',
+			expectStatus: 200,
+			followRedirect: false,
+			linkable: true,
+		},
+	],
+}

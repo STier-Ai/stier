@@ -152,7 +152,7 @@ export default function AdminLogs() {
 							</label>
 							<input
 								type="datetime-local"
-								title='date'
+								title="date"
 								value={dSince()}
 								onInput={e => setDSince(e.currentTarget.value)}
 								class="w-full border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"

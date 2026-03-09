@@ -1,0 +1,72 @@
+import {getKVMonitors, processCronTrigger} from './monitoring'
+import type {Env, StatusApiResponse} from './types'
+import {renderStatusPage} from './render'
+import {statusConfig} from './config'
+
+function createEmptyState() {
+	return {
+		lastUpdate: {allOperational: true},
+		monitors: {},
+	}
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: {
+			'content-type': 'application/json; charset=utf-8',
+			'cache-control': 'no-store',
+		},
+	})
+}
+
+async function handleStatusRequest(env: Env): Promise<Response> {
+	const state = (await getKVMonitors(env)) ?? createEmptyState()
+	const payload: StatusApiResponse = {
+		config: statusConfig,
+		state,
+	}
+	return jsonResponse(payload)
+}
+
+async function handlePageRequest(env: Env): Promise<Response> {
+	const state = (await getKVMonitors(env)) ?? createEmptyState()
+	const html = renderStatusPage({
+		config: statusConfig,
+		state,
+	})
+
+	return new Response(html, {
+		headers: {
+			'content-type': 'text/html; charset=utf-8',
+			'cache-control': 'no-store',
+		},
+	})
+}
+
+const worker: ExportedHandler<Env> = {
+	async fetch(request, env, ctx) {
+		const url = new URL(request.url)
+
+		if (url.pathname === '/api/status' && request.method === 'GET') {
+			return handleStatusRequest(env)
+		}
+
+		if (url.pathname === '/api/trigger-cron') {
+			if (request.method !== 'POST') {
+				return jsonResponse({error: 'Method Not Allowed'}, 405)
+			}
+
+			await processCronTrigger(env, ctx)
+			return jsonResponse({ok: true})
+		}
+
+		return handlePageRequest(env)
+	},
+
+	async scheduled(_controller, env, ctx) {
+		await processCronTrigger(env, ctx)
+	},
+}
+
+export default worker
