@@ -319,7 +319,7 @@ export const admin = {
 export type SubscriptionInfo = {
 	id: string | null
 	plan: 'free' | 'pro' | 'enterprise'
-	status: 'active' | 'cancelled'
+	status: 'active' | 'cancelled' | 'pending'
 	currentPeriodEnd: string | null
 	paypalSubscriptionId: string | null
 }
@@ -341,10 +341,13 @@ export const subscriptions = {
 			},
 		),
 	activate: (subscriptionId: string) =>
-		req<{message: string; plan: string}>('/subscriptions/activate', {
-			method: 'POST',
-			body: JSON.stringify({subscriptionId}),
-		}),
+		req<{message: string; plan: string; pending?: boolean}>(
+			'/subscriptions/activate',
+			{
+				method: 'POST',
+				body: JSON.stringify({subscriptionId}),
+			},
+		),
 	cancel: () =>
 		req<{message: string}>('/subscriptions/cancel', {method: 'POST'}),
 }

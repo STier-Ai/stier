@@ -26,7 +26,13 @@ async function handleStatusRequest(env: Env): Promise<Response> {
 		config: statusConfig,
 		state,
 	}
-	return jsonResponse(payload)
+	return new Response(JSON.stringify(payload), {
+		headers: {
+			'content-type': 'application/json; charset=utf-8',
+			'cache-control': 'public, max-age=30',
+			'access-control-allow-origin': '*',
+		},
+	})
 }
 
 async function handlePageRequest(env: Env): Promise<Response> {

@@ -146,9 +146,21 @@ app.get('/v1/models', async c => {
 	const wellKnown = [
 		{id: 'openai/gpt-4o', object: 'model', created: 0, owned_by: 'openai'},
 		{id: 'openai/gpt-4o-mini', object: 'model', created: 0, owned_by: 'openai'},
+		{
+			id: 'openai/gpt-4.1-mini',
+			object: 'model',
+			created: 0,
+			owned_by: 'openai',
+		},
 		{id: 'openai/o1', object: 'model', created: 0, owned_by: 'openai'},
 		{
 			id: 'gemini/gemini-2.0-flash',
+			object: 'model',
+			created: 0,
+			owned_by: 'google',
+		},
+		{
+			id: 'gemini/gemini-2.0-flash-lite',
 			object: 'model',
 			created: 0,
 			owned_by: 'google',
@@ -295,6 +307,24 @@ app.post('/v1/chat/completions', async c => {
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message : 'Provider request failed'
+
+		if (
+			message.includes(' 401') ||
+			message.includes(' 403') ||
+			message.includes('error 401') ||
+			message.includes('error 403')
+		) {
+			return c.json(
+				{
+					error: {
+						message: `Provider API key rejected for ${providerId}. Update it in Dashboard > Providers.`,
+						type: 'provider_auth_error',
+					},
+				},
+				400,
+			)
+		}
+
 		return c.json(
 			{
 				error: {

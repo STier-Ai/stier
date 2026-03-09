@@ -9,13 +9,105 @@ const GATEWAY_URL =
 	import.meta.env.VITE_GATEWAY_URL ??
 	'https://stier-gateway.stier-ai.workers.dev'
 
-const MODELS = [
-	'openai/gpt-4o',
-	'openai/gpt-4o-mini',
-	'gemini/gemini-2.0-flash',
-	'anthropic/claude-sonnet-4-5',
-	'openrouter/auto',
+type ModelOption = {id: string; label: string}
+
+const MODELS_DEV_URL = 'https://models.dev/api.json'
+const MODEL_CACHE_KEY = 'stier:playground:models:v1'
+const MODEL_CACHE_TTL_MS = 3 * 24 * 60 * 60 * 1000
+const LIGHTWEIGHT_KEYWORDS = [
+	'mini',
+	'nano',
+	'haiku',
+	'flash',
+	'lite',
+	'small',
+	'free',
 ]
+
+const FALLBACK_MODELS: ModelOption[] = [
+	{id: 'openai/gpt-4o-mini', label: 'OpenAI GPT-4o Mini'},
+	{id: 'gemini/gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
+	{id: 'gemini/gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
+	{id: 'anthropic/claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
+	{id: 'anthropic/claude-sonnet-4-5', label: 'Claude Sonnet 4.5'},
+	{id: 'openrouter/auto', label: 'OpenRouter Auto'},
+]
+
+type ModelsDevProvider = {
+	models?: Record<string, {id?: string; name?: string}>
+}
+
+type ModelsCachePayload = {
+	fetchedAt: number
+	models: ModelOption[]
+}
+
+function normalizeProviderModel(provider: string, modelId: string): string {
+	if (modelId.startsWith(`${provider}/`)) return modelId
+	return `${provider}/${modelId}`
+}
+
+function isLightweightModel(text: string): boolean {
+	const lower = text.toLowerCase()
+	return LIGHTWEIGHT_KEYWORDS.some(keyword => lower.includes(keyword))
+}
+
+function dedupeModels(models: ModelOption[]): ModelOption[] {
+	const seen = new Set<string>()
+	return models.filter(model => {
+		if (seen.has(model.id)) return false
+		seen.add(model.id)
+		return true
+	})
+}
+
+function readModelCache(): ModelOption[] | null {
+	try {
+		const raw = localStorage.getItem(MODEL_CACHE_KEY)
+		if (!raw) return null
+		const parsed = JSON.parse(raw) as ModelsCachePayload
+		if (!parsed || !Array.isArray(parsed.models)) return null
+		const isFresh = Date.now() - parsed.fetchedAt < MODEL_CACHE_TTL_MS
+		return isFresh ? parsed.models : null
+	} catch {
+		return null
+	}
+}
+
+function writeModelCache(models: ModelOption[]): void {
+	try {
+		const payload: ModelsCachePayload = {fetchedAt: Date.now(), models}
+		localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(payload))
+	} catch {
+		/* non-fatal cache write */
+	}
+}
+
+async function fetchLightweightModels(): Promise<ModelOption[]> {
+	const res = await fetch(MODELS_DEV_URL)
+	if (!res.ok) {
+		throw new Error(`Model catalog fetch failed (${res.status})`)
+	}
+
+	const payload = (await res.json()) as Record<string, ModelsDevProvider>
+	const providers = ['openai', 'gemini', 'anthropic', 'openrouter']
+	const result: ModelOption[] = []
+
+	for (const providerId of providers) {
+		const provider = payload[providerId]
+		if (!provider?.models) continue
+
+		for (const [rawId, model] of Object.entries(provider.models)) {
+			const modelId = model.id ?? rawId
+			const fullId = normalizeProviderModel(providerId, modelId)
+			const label = model.name?.trim() || fullId
+			if (!isLightweightModel(`${fullId} ${label}`)) continue
+			result.push({id: fullId, label})
+		}
+	}
+
+	return dedupeModels(result).slice(0, 24)
+}
 
 type Message = {role: 'user' | 'assistant'; content: string}
 
@@ -45,7 +137,11 @@ function formatGatewayError(message: string, selectedModel: string): string {
 }
 
 export default function Playground() {
-	const [model, setModel] = createSignal(MODELS[0])
+	const [modelOptions, setModelOptions] =
+		createSignal<ModelOption[]>(FALLBACK_MODELS)
+	const [model, setModel] = createSignal(
+		FALLBACK_MODELS[0]?.id ?? 'openrouter/auto',
+	)
 	const [apiKey, setApiKey] = createSignal('')
 	const [input, setInput] = createSignal('')
 	const [messages, setMessages] = createSignal<Message[]>([])
@@ -56,6 +152,30 @@ export default function Playground() {
 	onMount(() => {
 		const saved = localStorage.getItem(LS_KEY)
 		if (saved) setApiKey(saved)
+		const cachedModels = readModelCache()
+		if (cachedModels && cachedModels.length > 0) {
+			setModelOptions(cachedModels)
+			setModel(current =>
+				cachedModels.some(candidate => candidate.id === current)
+					? current
+					: (cachedModels[0]?.id ?? current),
+			)
+		}
+
+		void fetchLightweightModels()
+			.then(fetched => {
+				if (fetched.length === 0) return
+				setModelOptions(fetched)
+				writeModelCache(fetched)
+				setModel(current =>
+					fetched.some(candidate => candidate.id === current)
+						? current
+						: (fetched[0]?.id ?? current),
+				)
+			})
+			.catch(() => {
+				/* keep fallback or cached list */
+			})
 	})
 
 	const keyWarning = () => {
@@ -138,7 +258,13 @@ export default function Playground() {
 							value={model()}
 							onChange={e => setModel(e.currentTarget.value)}
 						>
-							<For each={MODELS}>{m => <option value={m}>{m}</option>}</For>
+							<For each={modelOptions()}>
+								{option => (
+									<option value={option.id}>
+										{option.label} ({option.id})
+									</option>
+								)}
+							</For>
 						</select>
 					</div>
 					<div class="flex-1 sm:max-w-xs flex flex-col gap-1">

@@ -56,6 +56,83 @@ async function getPayPalToken(env: Env): Promise<string> {
 	return data.access_token
 }
 
+function toPayPalDetails(payload: unknown, fallback: string): string {
+	if (!payload || typeof payload !== 'object') return fallback
+	const typed = payload as {
+		message?: string
+		error?: string
+		error_description?: string
+		details?: Array<{description?: string; issue?: string}>
+	}
+	const detail = typed.details?.[0]
+	return (
+		detail?.description ||
+		detail?.issue ||
+		typed.message ||
+		typed.error_description ||
+		typed.error ||
+		fallback
+	)
+}
+
+function resolvePlan(
+	env: Env,
+	paypalPlanId: string | undefined,
+): 'pro' | 'enterprise' {
+	if (paypalPlanId && paypalPlanId === env.PAYPAL_ENTERPRISE_PLAN_ID) {
+		return 'enterprise'
+	}
+	return 'pro'
+}
+
+async function upsertSubscription(
+	env: Env,
+	input: {
+		userId: string
+		plan: 'pro' | 'enterprise'
+		status: 'active' | 'cancelled' | 'pending'
+		paypalSubscriptionId: string | null
+		paypalPlanId: string | null
+		currentPeriodEnd: Date | null
+	},
+): Promise<void> {
+	const db = getDb(env.DB)
+	const existing = await db
+		.select({id: schema.subscriptions.id})
+		.from(schema.subscriptions)
+		.where(eq(schema.subscriptions.userId, input.userId))
+		.get()
+
+	if (existing) {
+		await db
+			.update(schema.subscriptions)
+			.set({
+				plan: input.plan,
+				status: input.status,
+				paypalSubscriptionId: input.paypalSubscriptionId,
+				paypalPlanId: input.paypalPlanId,
+				currentPeriodStart: new Date(),
+				currentPeriodEnd: input.currentPeriodEnd,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.subscriptions.userId, input.userId))
+		return
+	}
+
+	await db.insert(schema.subscriptions).values({
+		id: nanoid(),
+		userId: input.userId,
+		plan: input.plan,
+		status: input.status,
+		paypalSubscriptionId: input.paypalSubscriptionId,
+		paypalPlanId: input.paypalPlanId,
+		currentPeriodStart: new Date(),
+		currentPeriodEnd: input.currentPeriodEnd,
+		createdAt: new Date(),
+		updatedAt: new Date(),
+	})
+}
+
 /** GET /subscriptions — return current subscription */
 subscriptionsRouter.get('/', async c => {
 	const {sub: userId} = c.get('jwtPayload')
@@ -175,10 +252,22 @@ subscriptionsRouter.post('/create', async c => {
 
 	const data = (await res.json()) as {
 		id: string
+		status?: string
+		plan_id?: string
 		links: {href: string; rel: string}[]
 	}
 	const approvalUrl = data.links.find(l => l.rel === 'approve')?.href
 	if (!approvalUrl) return c.json({error: 'No approval URL from PayPal'}, 500)
+
+	await upsertSubscription(c.env, {
+		userId,
+		plan: resolvePlan(c.env, data.plan_id ?? planId),
+		status: 'pending',
+		paypalSubscriptionId: data.id,
+		paypalPlanId: data.plan_id ?? planId,
+		currentPeriodEnd: null,
+	})
+
 	return c.json({approvalUrl, subscriptionId: data.id})
 })
 
@@ -199,7 +288,16 @@ subscriptionsRouter.post('/activate', async c => {
 		`${c.env.PAYPAL_BASE_URL}/v1/billing/subscriptions/${subscriptionId}`,
 		{headers: {Authorization: `Bearer ${token}`}},
 	)
-	if (!res.ok) return c.json({error: 'Failed to verify subscription'}, 500)
+	if (!res.ok) {
+		const payload = await res.json().catch(() => null)
+		return c.json(
+			{
+				error: toPayPalDetails(payload, 'Failed to verify subscription'),
+				code: 'paypal_verify_failed',
+			},
+			502,
+		)
+	}
 
 	const data = (await res.json()) as {
 		id: string
@@ -207,50 +305,41 @@ subscriptionsRouter.post('/activate', async c => {
 		plan_id: string
 		billing_info?: {next_billing_time?: string}
 	}
-	if (data.status !== 'ACTIVE')
-		return c.json({error: 'Subscription is not active yet'}, 400)
-
-	const plan: 'pro' | 'enterprise' =
-		data.plan_id === c.env.PAYPAL_ENTERPRISE_PLAN_ID ? 'enterprise' : 'pro'
+	const plan = resolvePlan(c.env, data.plan_id)
 	const periodEnd = data.billing_info?.next_billing_time
 		? new Date(data.billing_info.next_billing_time)
 		: null
 
-	const db = getDb(c.env.DB)
-	const existing = await db
-		.select({id: schema.subscriptions.id})
-		.from(schema.subscriptions)
-		.where(eq(schema.subscriptions.userId, userId))
-		.get()
-
-	if (existing) {
-		await db
-			.update(schema.subscriptions)
-			.set({
-				plan,
-				status: 'active',
-				paypalSubscriptionId: subscriptionId,
-				paypalPlanId: data.plan_id,
-				currentPeriodStart: new Date(),
-				currentPeriodEnd: periodEnd,
-				updatedAt: new Date(),
-			})
-			.where(eq(schema.subscriptions.userId, userId))
-	} else {
-		await db.insert(schema.subscriptions).values({
-			id: nanoid(),
+	if (data.status === 'ACTIVE') {
+		await upsertSubscription(c.env, {
 			userId,
 			plan,
 			status: 'active',
 			paypalSubscriptionId: subscriptionId,
-			paypalPlanId: data.plan_id,
-			currentPeriodStart: new Date(),
+			paypalPlanId: data.plan_id ?? null,
 			currentPeriodEnd: periodEnd,
-			createdAt: new Date(),
-			updatedAt: new Date(),
 		})
+		return c.json({message: 'Subscription activated', plan, pending: false})
 	}
-	return c.json({message: 'Subscription activated', plan})
+
+	await upsertSubscription(c.env, {
+		userId,
+		plan,
+		status: 'pending',
+		paypalSubscriptionId: subscriptionId,
+		paypalPlanId: data.plan_id ?? null,
+		currentPeriodEnd: periodEnd,
+	})
+	return c.json(
+		{
+			message:
+				'Subscription approval received. PayPal still reports it as pending.',
+			plan,
+			pending: true,
+			paypalStatus: data.status,
+		},
+		202,
+	)
 })
 
 /** POST /subscriptions/cancel — cancel current subscription */

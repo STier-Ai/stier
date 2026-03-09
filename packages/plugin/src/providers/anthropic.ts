@@ -11,13 +11,22 @@ export class AnthropicProvider implements LLMProvider {
 	readonly name = 'Anthropic'
 
 	private static MODELS: ProviderModel[] = [
+		{
+			id: 'claude-3-5-haiku-latest',
+			name: 'Claude 3.5 Haiku',
+			contextWindow: 200_000,
+		},
 		{id: 'claude-opus-4-5', name: 'Claude Opus 4.5', contextWindow: 200_000},
 		{
 			id: 'claude-sonnet-4-5',
 			name: 'Claude Sonnet 4.5',
 			contextWindow: 200_000,
 		},
-		{id: 'claude-haiku-3-5', name: 'Claude Haiku 3.5', contextWindow: 200_000},
+		{
+			id: 'claude-haiku-3-5',
+			name: 'Claude Haiku 3.5 (legacy id)',
+			contextWindow: 200_000,
+		},
 	]
 
 	private baseUrl(ctx: ProviderContext): string {

@@ -48,10 +48,12 @@ function SubscriptionCard() {
 			void (async () => {
 				setLoading(true)
 				try {
-					await subscriptions.activate(subId)
+					const activation = await subscriptions.activate(subId)
 					setMsg({
 						type: 'ok',
-						text: 'Subscription activated! Welcome to your new plan.',
+						text: activation.pending
+							? 'PayPal approved your subscription, but activation is still pending. It should become active shortly.'
+							: 'Subscription activated! Welcome to your new plan.',
 					})
 					refetch()
 					// Clean URL
@@ -155,6 +157,11 @@ function SubscriptionCard() {
 					<Show when={sub().status === 'active' && sub().plan !== 'free'}>
 						<span class="text-xs bg-green-500/15 text-green-500 px-2 py-0.5 rounded-full font-medium">
 							Active
+						</span>
+					</Show>
+					<Show when={sub().status === 'pending'}>
+						<span class="text-xs bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-full font-medium">
+							Pending
 						</span>
 					</Show>
 					<Show when={sub().status === 'cancelled'}>
