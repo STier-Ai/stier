@@ -10,6 +10,7 @@ export type Env = {
 	GATEWAY_ID: string
 	API_URL: string
 	INTERNAL_SECRET: string
+	API_SERVICE: Fetcher
 }
 
 type Variables = {userId: string}
@@ -31,21 +32,62 @@ async function authenticateKey(
 }
 
 /** Fetch a provider's decrypted API key from the api service */
+type ProviderKeyFetchResult =
+	| {ok: true; apiKey: string}
+	| {ok: false; status: number; message: string}
+
 async function fetchProviderKey(
 	userId: string,
 	provider: string,
 	apiUrl: string,
 	internalSecret: string,
-): Promise<string | null> {
-	const res = await fetch(
-		`${apiUrl}/providers/internal/${userId}/${provider}`,
-		{
-			headers: {'X-Internal-Secret': internalSecret},
-		},
-	)
-	if (!res.ok) return null
-	const data = (await res.json()) as {apiKey: string}
-	return data.apiKey
+	apiService?: Fetcher,
+): Promise<ProviderKeyFetchResult> {
+	try {
+		const lookupPath = `/providers/internal/${encodeURIComponent(userId)}/${encodeURIComponent(provider)}`
+		const headers = {'X-Internal-Secret': internalSecret}
+		const lookupUrl = new URL(lookupPath, apiUrl).toString()
+		const res = apiService
+			? await apiService.fetch(
+					new Request(`https://stier-api.internal${lookupPath}`, {headers}),
+				)
+			: await fetch(lookupUrl, {headers})
+
+		const rawBody = await res.text()
+		let payload: {
+			apiKey?: string
+			error?: string
+		} | null = null
+		try {
+			payload = rawBody
+				? (JSON.parse(rawBody) as {apiKey?: string; error?: string})
+				: null
+		} catch {
+			payload = null
+		}
+
+		if (!res.ok) {
+			return {
+				ok: false,
+				status: res.status,
+				message:
+					payload?.error ??
+					(rawBody.length > 0
+						? rawBody.slice(0, 120)
+						: `Provider key lookup failed at ${lookupUrl}`),
+			}
+		}
+		if (!payload?.apiKey) {
+			return {
+				ok: false,
+				status: 500,
+				message: 'Provider key missing in response',
+			}
+		}
+		return {ok: true, apiKey: payload.apiKey}
+	} catch {
+		return {ok: false, status: 503, message: 'Provider key service unreachable'}
+	}
 }
 
 /** Log usage asynchronously — non-blocking */
@@ -56,6 +98,7 @@ function logUsage(
 	usage: {promptTokens: number; completionTokens: number; totalTokens: number},
 	apiUrl: string,
 	internalSecret: string,
+	apiService?: Fetcher,
 ): void {
 	const payload = {
 		userId,
@@ -65,14 +108,20 @@ function logUsage(
 		completionTokens: usage.completionTokens,
 		totalTokens: usage.totalTokens,
 	}
-	fetch(`${apiUrl}/usage/internal`, {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-			'X-Internal-Secret': internalSecret,
+	const path = '/usage/internal'
+	const request = new Request(
+		apiService ? `https://stier-api.internal${path}` : `${apiUrl}${path}`,
+		{
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-Internal-Secret': internalSecret,
+			},
+			body: JSON.stringify(payload),
 		},
-		body: JSON.stringify(payload),
-	}).catch(() => {
+	)
+	const req = apiService ? apiService.fetch(request) : fetch(request)
+	req.catch(() => {
 		/* non-fatal */
 	})
 }
@@ -156,22 +205,50 @@ app.post('/v1/chat/completions', async c => {
 			400,
 		)
 
-	const providerApiKey = await fetchProviderKey(
+	const providerKeyResult = await fetchProviderKey(
 		userId,
 		providerId,
 		c.env.API_URL,
 		c.env.INTERNAL_SECRET,
+		c.env.API_SERVICE,
 	)
-	if (!providerApiKey)
+	if (!providerKeyResult.ok) {
+		if (providerKeyResult.status === 404) {
+			return c.json(
+				{
+					error: {
+						message: `No API key configured for provider: ${providerId}`,
+						type: 'invalid_request_error',
+					},
+				},
+				400,
+			)
+		}
+
+		if (providerKeyResult.status === 401 || providerKeyResult.status === 403) {
+			return c.json(
+				{
+					error: {
+						message:
+							'Provider key service authentication failed. Please contact support.',
+						type: 'internal_error',
+					},
+				},
+				502,
+			)
+		}
+
 		return c.json(
 			{
 				error: {
-					message: `No API key configured for provider: ${providerId}`,
-					type: 'invalid_request_error',
+					message: `Provider key service error: ${providerKeyResult.message}`,
+					type: 'internal_error',
 				},
 			},
-			400,
+			502,
 		)
+	}
+	const providerApiKey = providerKeyResult.apiKey
 
 	const aiGatewayBaseUrl = `https://gateway.ai.cloudflare.com/v1/${c.env.ACCOUNT_ID}/${c.env.GATEWAY_ID}`
 
@@ -184,35 +261,50 @@ app.post('/v1/chat/completions', async c => {
 
 	const patchedReq = {...req, model: `${providerId}/${model}`}
 
-	if (req.stream) {
-		const stream = await plugin.stream(patchedReq, ctx)
-		return new Response(stream, {
-			headers: {
-				'Content-Type': 'text/event-stream',
-				'Cache-Control': 'no-cache',
-				Connection: 'keep-alive',
-			},
-		})
-	}
+	try {
+		if (req.stream) {
+			const stream = await plugin.stream(patchedReq, ctx)
+			return new Response(stream, {
+				headers: {
+					'Content-Type': 'text/event-stream',
+					'Cache-Control': 'no-cache',
+					Connection: 'keep-alive',
+				},
+			})
+		}
 
-	const result = await plugin.chat(patchedReq, ctx)
+		const result = await plugin.chat(patchedReq, ctx)
 
-	if (result.usage) {
-		logUsage(
-			userId,
-			providerId,
-			req.model,
+		if (result.usage) {
+			logUsage(
+				userId,
+				providerId,
+				req.model,
+				{
+					promptTokens: result.usage.prompt_tokens ?? 0,
+					completionTokens: result.usage.completion_tokens ?? 0,
+					totalTokens: result.usage.total_tokens ?? 0,
+				},
+				c.env.API_URL,
+				c.env.INTERNAL_SECRET,
+				c.env.API_SERVICE,
+			)
+		}
+
+		return c.json(result)
+	} catch (error) {
+		const message =
+			error instanceof Error ? error.message : 'Provider request failed'
+		return c.json(
 			{
-				promptTokens: result.usage.prompt_tokens ?? 0,
-				completionTokens: result.usage.completion_tokens ?? 0,
-				totalTokens: result.usage.total_tokens ?? 0,
+				error: {
+					message: `Provider request failed: ${message}`,
+					type: 'provider_error',
+				},
 			},
-			c.env.API_URL,
-			c.env.INTERNAL_SECRET,
+			502,
 		)
 	}
-
-	return c.json(result)
 })
 
 app.get('/health', c => c.json({ok: true, service: 'stier-gateway'}))

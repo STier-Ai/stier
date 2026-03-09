@@ -1,8 +1,9 @@
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
-import {createSignal, For, onMount} from 'solid-js'
+import {createResource, createSignal, For, onMount} from 'solid-js'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
 import {Card} from '~/components/ui/Card'
+import {keys} from '~/lib/api'
 
 const GATEWAY_URL =
 	import.meta.env.VITE_GATEWAY_URL ??
@@ -27,6 +28,7 @@ export default function Playground() {
 	const [messages, setMessages] = createSignal<Message[]>([])
 	const [loading, setLoading] = createSignal(false)
 	const [error, setError] = createSignal('')
+	const [ownKeys] = createResource(() => keys.list())
 
 	onMount(() => {
 		const saved = localStorage.getItem(LS_KEY)
@@ -38,6 +40,11 @@ export default function Playground() {
 		if (!k) return ''
 		if (!k.startsWith('sk-stier-'))
 			return '⚠ Key should start with sk-stier-… — get one from the Keys page'
+		const prefix = k.slice(0, 21)
+		const hasOwnKey = ownKeys()?.keys?.some(saved => saved.prefix === prefix)
+		if (hasOwnKey === false) {
+			return '⚠ This key does not match your account keys. Copy your key from Dashboard → API Keys.'
+		}
 		return ''
 	}
 

@@ -12,6 +12,24 @@ export const subscriptionsRouter = new Hono<{
 
 subscriptionsRouter.use('*', jwtMiddleware)
 
+function missingPayPalConfig(env: Env, plan?: 'pro' | 'enterprise'): string[] {
+	const missing: string[] = []
+
+	if (!env.PAYPAL_BASE_URL?.trim()) missing.push('PAYPAL_BASE_URL')
+	if (!env.PAYPAL_CLIENT_ID?.trim()) missing.push('PAYPAL_CLIENT_ID')
+	if (!env.PAYPAL_CLIENT_SECRET?.trim()) missing.push('PAYPAL_CLIENT_SECRET')
+
+	if (!plan || plan === 'pro') {
+		if (!env.PAYPAL_PRO_PLAN_ID?.trim()) missing.push('PAYPAL_PRO_PLAN_ID')
+	}
+	if (!plan || plan === 'enterprise') {
+		if (!env.PAYPAL_ENTERPRISE_PLAN_ID?.trim())
+			missing.push('PAYPAL_ENTERPRISE_PLAN_ID')
+	}
+
+	return missing
+}
+
 async function getPayPalToken(env: Env): Promise<string> {
 	const creds = btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`)
 	const res = await fetch(`${env.PAYPAL_BASE_URL}/v1/oauth2/token`, {
@@ -32,6 +50,7 @@ subscriptionsRouter.get('/', async c => {
 	const {sub: userId} = c.get('jwtPayload')
 	if (!userId) return c.json({error: 'Unauthorized'}, 401)
 	const db = getDb(c.env.DB)
+	const missingConfig = missingPayPalConfig(c.env)
 	const sub = await db
 		.select()
 		.from(schema.subscriptions)
@@ -53,6 +72,13 @@ subscriptionsRouter.get('/', async c => {
 					currentPeriodEnd: null,
 					paypalSubscriptionId: null,
 				},
+		billing: {
+			upgradesEnabled: missingConfig.length === 0,
+			configurationError:
+				missingConfig.length > 0
+					? `Subscriptions are temporarily unavailable (missing: ${missingConfig.join(', ')})`
+					: null,
+		},
 	})
 })
 
@@ -68,10 +94,26 @@ subscriptionsRouter.post('/create', async c => {
 	if (!plan || !['pro', 'enterprise'].includes(plan))
 		return c.json({error: 'Invalid plan. Choose pro or enterprise.'}, 400)
 
+	const missingConfig = missingPayPalConfig(c.env, plan)
+	if (missingConfig.length > 0)
+		return c.json(
+			{
+				error: `Subscriptions are temporarily unavailable (missing: ${missingConfig.join(', ')})`,
+				code: 'paypal_not_configured',
+			},
+			503,
+		)
+
 	const planId =
 		plan === 'pro' ? c.env.PAYPAL_PRO_PLAN_ID : c.env.PAYPAL_ENTERPRISE_PLAN_ID
 	if (!planId)
-		return c.json({error: `PayPal plan not configured for ${plan}`}, 500)
+		return c.json(
+			{
+				error: `Subscriptions are temporarily unavailable (missing plan id for ${plan})`,
+				code: 'paypal_not_configured',
+			},
+			503,
+		)
 
 	const token = await getPayPalToken(c.env).catch(() => null)
 	if (!token) return c.json({error: 'PayPal service unavailable'}, 503)
@@ -94,7 +136,18 @@ subscriptionsRouter.post('/create', async c => {
 			},
 		}),
 	})
-	if (!res.ok) return c.json({error: 'Failed to create subscription'}, 500)
+	if (!res.ok) {
+		const body = (await res.json().catch(() => null)) as {
+			message?: string
+		} | null
+		return c.json(
+			{
+				error: body?.message ?? 'Failed to create subscription',
+				code: 'paypal_create_failed',
+			},
+			502,
+		)
+	}
 
 	const data = (await res.json()) as {
 		id: string

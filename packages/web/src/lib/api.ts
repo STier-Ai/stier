@@ -98,15 +98,29 @@ export const auth = {
 // ─── API Keys ────────────────────────────────────────────────────
 export type ApiKey = {
 	id: string
+	name: string
 	prefix: string
+	hasStoredKey: boolean
 	createdAt: string
 	lastUsedAt: string | null
+}
+export type RevealedApiKey = {
+	id: string
+	name: string
+	prefix: string
+	key: string
 }
 export const keys = {
 	list: () => req<{keys: ApiKey[]}>('/keys'),
 	create: (name?: string) =>
-		req<{key: string; id: string}>('/keys', {
+		req<{key: string; id: string; name: string; prefix: string}>('/keys', {
 			method: 'POST',
+			body: JSON.stringify({name}),
+		}),
+	reveal: (id: string) => req<RevealedApiKey>(`/keys/${id}/reveal`),
+	updateName: (id: string, name: string) =>
+		req<{id: string; name: string}>(`/keys/${id}`, {
+			method: 'PATCH',
 			body: JSON.stringify({name}),
 		}),
 	delete: (id: string) => req(`/keys/${id}`, {method: 'DELETE'}),
@@ -287,8 +301,15 @@ export type SubscriptionInfo = {
 	currentPeriodEnd: string | null
 	paypalSubscriptionId: string | null
 }
+export type SubscriptionState = {
+	subscription: SubscriptionInfo
+	billing: {
+		upgradesEnabled: boolean
+		configurationError: string | null
+	}
+}
 export const subscriptions = {
-	get: () => req<{subscription: SubscriptionInfo}>('/subscriptions'),
+	get: () => req<SubscriptionState>('/subscriptions'),
 	create: (plan: 'pro' | 'enterprise') =>
 		req<{approvalUrl: string; subscriptionId: string}>(
 			'/subscriptions/create',

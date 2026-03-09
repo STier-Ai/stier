@@ -1,33 +1,138 @@
-﻿import {DashboardLayout} from '~/components/layout/DashboardLayout'
+import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {createResource, createSignal, For, Show} from 'solid-js'
 import {keys, getUserRole, type ApiKey} from '~/lib/api'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
+import {Input} from '~/components/ui/Input'
+
+const SAVED_KEY_STORAGE = 'stier:saved-key'
 
 export default function Dashboard() {
 	const [keyList, {refetch}] = createResource(() => keys.list())
 	const [copied, setCopied] = createSignal('')
 	const [creating, setCreating] = createSignal(false)
 	const [newKey, setNewKey] = createSignal<string | null>(null)
+	const [revealLoadingId, setRevealLoadingId] = createSignal<string | null>(
+		null,
+	)
+	const [renameLoadingId, setRenameLoadingId] = createSignal<string | null>(
+		null,
+	)
+	const [editingId, setEditingId] = createSignal<string | null>(null)
+	const [editingName, setEditingName] = createSignal('')
+	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
+		null,
+	)
 	const isAdmin = getUserRole() === 'admin'
 
 	async function createKey() {
 		setCreating(true)
+		setMsg(null)
 		try {
 			const res = await keys.create()
 			setNewKey(res.key)
-			// Persist so playground can auto-load it
-			localStorage.setItem('stier:saved-key', res.key)
+			localStorage.setItem(SAVED_KEY_STORAGE, res.key)
+			setMsg({
+				type: 'ok',
+				text: 'New key generated and stored as your active playground key.',
+			})
 			refetch()
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to create key.',
+			})
 		} finally {
 			setCreating(false)
 		}
 	}
 
 	function copy(text: string, id: string) {
-		navigator.clipboard.writeText(text)
+		void navigator.clipboard.writeText(text)
 		setCopied(id)
 		setTimeout(() => setCopied(''), 2000)
+	}
+
+	function copySavedKey() {
+		const saved = localStorage.getItem(SAVED_KEY_STORAGE)
+		if (!saved) {
+			setMsg({
+				type: 'err',
+				text: 'No saved key in this browser yet. Use "Copy key" on a key row first.',
+			})
+			return
+		}
+		copy(saved, 'saved')
+		setMsg({type: 'ok', text: 'Copied saved key from browser storage.'})
+	}
+
+	async function copyExistingKey(k: ApiKey) {
+		setRevealLoadingId(k.id)
+		setMsg(null)
+		try {
+			const revealed = await keys.reveal(k.id)
+			copy(revealed.key, `row-${k.id}`)
+			localStorage.setItem(SAVED_KEY_STORAGE, revealed.key)
+			setMsg({
+				type: 'ok',
+				text: `Copied ${revealed.prefix}… and set it as your active playground key.`,
+			})
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text:
+					err instanceof Error ? err.message : 'Failed to copy existing key.',
+			})
+		} finally {
+			setRevealLoadingId(null)
+		}
+	}
+
+	function startRename(k: ApiKey) {
+		setEditingId(k.id)
+		setEditingName(k.name)
+	}
+
+	function cancelRename() {
+		setEditingId(null)
+		setEditingName('')
+	}
+
+	async function saveRename(k: ApiKey) {
+		const name = editingName().trim()
+		if (!name) {
+			setMsg({type: 'err', text: 'Key name cannot be empty.'})
+			return
+		}
+		setRenameLoadingId(k.id)
+		setMsg(null)
+		try {
+			await keys.updateName(k.id, name)
+			setMsg({type: 'ok', text: 'Key name updated.'})
+			cancelRename()
+			refetch()
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to update key name.',
+			})
+		} finally {
+			setRenameLoadingId(null)
+		}
+	}
+
+	async function revoke(k: ApiKey) {
+		setMsg(null)
+		try {
+			await keys.delete(k.id)
+			setMsg({type: 'ok', text: `Revoked key ${k.prefix}…`})
+			refetch()
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to revoke key.',
+			})
+		}
 	}
 
 	return (
@@ -47,11 +152,10 @@ export default function Dashboard() {
 					Use these keys to authenticate with the stier gateway.
 				</p>
 
-				{/* New key banner */}
 				<Show when={newKey()}>
 					<div class="mb-6 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-4">
 						<p class="text-sm font-medium text-[var(--fg)] mb-2">
-							⚠️ Copy your key now — it won't be shown again
+							New key generated
 						</p>
 						<div class="flex items-center gap-2">
 							<code class="flex-1 font-mono text-sm bg-[var(--bg)] rounded-lg px-3 py-2 break-all">
@@ -65,19 +169,37 @@ export default function Dashboard() {
 								{copied() === 'new' ? '✓' : 'Copy'}
 							</Button>
 						</div>
+						<p class="mt-2 text-xs text-[var(--fg-muted)]">
+							You can copy this key again later from the key list.
+						</p>
 					</div>
 				</Show>
 
 				<Card>
-					<div class="flex items-center justify-between mb-4">
+					<div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
 						<CardHeader
 							title="Your keys"
-							description="Keys can be revoked at any time."
+							description="Keys can be copied, renamed, and revoked."
 						/>
-						<Button size="sm" loading={creating()} onClick={createKey}>
-							+ New key
-						</Button>
+						<div class="flex items-center gap-2">
+							<Button size="sm" variant="outline" onClick={copySavedKey}>
+								{copied() === 'saved' ? '✓' : 'Copy saved key'}
+							</Button>
+							<Button size="sm" loading={creating()} onClick={createKey}>
+								+ New key
+							</Button>
+						</div>
 					</div>
+
+					<Show when={msg()}>
+						{m => (
+							<p
+								class={`mb-3 text-sm ${m().type === 'ok' ? 'text-green-500' : 'text-red-500'}`}
+							>
+								{m().text}
+							</p>
+						)}
+					</Show>
 
 					<Show
 						when={!keyList.loading}
@@ -94,27 +216,83 @@ export default function Dashboard() {
 							<div class="flex flex-col gap-2">
 								<For each={keyList()?.keys}>
 									{(k: ApiKey) => (
-										<div class="flex items-center justify-between rounded-lg border border-[var(--border)] px-4 py-3">
-											<div>
-												<p class="font-mono text-sm text-[var(--fg)]">
-													{k.prefix}…
-												</p>
-												<p class="text-xs text-[var(--fg-muted)] mt-0.5">
-													Created {new Date(k.createdAt).toLocaleDateString()}
-													{k.lastUsedAt &&
-														` · Last used ${new Date(k.lastUsedAt).toLocaleDateString()}`}
-												</p>
+										<div class="rounded-lg border border-[var(--border)] px-4 py-3">
+											<div class="flex items-center justify-between gap-2">
+												<div class="min-w-0">
+													<Show
+														when={editingId() === k.id}
+														fallback={
+															<p class="font-medium text-sm text-[var(--fg)]">
+																{k.name}
+															</p>
+														}
+													>
+														<div class="flex items-center gap-2 max-w-sm">
+															<Input
+																value={editingName()}
+																onInput={e =>
+																	setEditingName(e.currentTarget.value)
+																}
+																class="flex-1"
+															/>
+															<Button
+																size="sm"
+																loading={renameLoadingId() === k.id}
+																onClick={() => void saveRename(k)}
+															>
+																Save
+															</Button>
+															<Button
+																size="sm"
+																variant="ghost"
+																onClick={cancelRename}
+															>
+																Cancel
+															</Button>
+														</div>
+													</Show>
+													<p class="font-mono text-xs text-[var(--fg-muted)] mt-0.5">
+														{k.prefix}…
+													</p>
+													<p class="text-xs text-[var(--fg-muted)] mt-0.5">
+														Created {new Date(k.createdAt).toLocaleDateString()}
+														{k.lastUsedAt &&
+															` · Last used ${new Date(k.lastUsedAt).toLocaleDateString()}`}
+													</p>
+													<Show when={!k.hasStoredKey}>
+														<p class="text-xs text-amber-500 mt-1">
+															This legacy key cannot be revealed. Generate a new
+															key to enable copy-later.
+														</p>
+													</Show>
+												</div>
+												<div class="flex items-center gap-2 shrink-0">
+													<Button
+														size="sm"
+														variant="outline"
+														disabled={!k.hasStoredKey}
+														loading={revealLoadingId() === k.id}
+														onClick={() => void copyExistingKey(k)}
+													>
+														{copied() === `row-${k.id}` ? '✓' : 'Copy key'}
+													</Button>
+													<Button
+														size="sm"
+														variant="ghost"
+														onClick={() => startRename(k)}
+													>
+														Rename
+													</Button>
+													<Button
+														size="sm"
+														variant="ghost"
+														class="text-red-500"
+														onClick={() => void revoke(k)}
+													>
+														Revoke
+													</Button>
+												</div>
 											</div>
-											<Button
-												size="sm"
-												variant="ghost"
-												class="text-red-500"
-												onClick={() => {
-													void keys.delete(k.id).then(() => refetch())
-												}}
-											>
-												Revoke
-											</Button>
 										</div>
 									)}
 								</For>

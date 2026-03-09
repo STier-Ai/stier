@@ -9,14 +9,11 @@ import {eq, and} from 'drizzle-orm'
 import {Hono} from 'hono'
 
 export const providersRouter = new Hono<{Bindings: Env; Variables: Variables}>()
-
-providersRouter.use('/*', jwtMiddleware)
-
-providersRouter.get('/', async c => {
+providersRouter.get('/', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
 	if (!payload) return c.json({error: 'Unauthorized'}, 401)
 	const {sub: userId} = payload
-	const db = getDb(c.env.DB)
+	const db = getDb(c.env.DB.withSession('first-primary'))
 
 	const rows = await db
 		.select({
@@ -31,7 +28,7 @@ providersRouter.get('/', async c => {
 	return c.json({providers: rows})
 })
 
-providersRouter.post('/', async c => {
+providersRouter.post('/', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
 	if (!payload) return c.json({error: 'Unauthorized'}, 401)
 	const {sub: userId} = payload
@@ -53,9 +50,30 @@ providersRouter.post('/', async c => {
 		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
 
 	const encryptedKey = await encrypt(apiKey, encryptionKey)
-	const db = getDb(c.env.DB)
-	const id = nanoid()
+	const db = getDb(c.env.DB.withSession('first-primary'))
+	const existing = await db
+		.select({id: schema.providerKeys.id})
+		.from(schema.providerKeys)
+		.where(
+			and(
+				eq(schema.providerKeys.userId, userId),
+				eq(schema.providerKeys.provider, provider),
+			),
+		)
+		.get()
 
+	if (existing) {
+		await db
+			.update(schema.providerKeys)
+			.set({
+				encryptedKey,
+				label: label ?? provider,
+			})
+			.where(eq(schema.providerKeys.id, existing.id))
+		return c.json({id: existing.id, provider, label: label ?? provider}, 200)
+	}
+
+	const id = nanoid()
 	await db.insert(schema.providerKeys).values({
 		id,
 		userId,
@@ -64,26 +82,38 @@ providersRouter.post('/', async c => {
 		label: label ?? provider,
 		createdAt: new Date(),
 	})
-
 	return c.json({id, provider, label: label ?? provider}, 201)
 })
 
-providersRouter.delete('/:id', async c => {
+providersRouter.delete('/:id', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
 	if (!payload) return c.json({error: 'Unauthorized'}, 401)
 	const {sub: userId} = payload
-	const provId = c.req.param('id')
-	const db = getDb(c.env.DB)
+	const target = c.req.param('id')
+	if (!target) return c.json({error: 'id is required'}, 400)
+	const db = getDb(c.env.DB.withSession('first-primary'))
 
-	const row = await db
+	let row = await db
 		.select()
 		.from(schema.providerKeys)
-		.where(eq(schema.providerKeys.id, provId))
+		.where(eq(schema.providerKeys.id, target))
 		.get()
+	if (!row) {
+		row = await db
+			.select()
+			.from(schema.providerKeys)
+			.where(
+				and(
+					eq(schema.providerKeys.userId, userId),
+					eq(schema.providerKeys.provider, target),
+				),
+			)
+			.get()
+	}
 
 	if (!row || row.userId !== userId) return c.json({error: 'Not found'}, 404)
 
-	await db.delete(schema.providerKeys).where(eq(schema.providerKeys.id, provId))
+	await db.delete(schema.providerKeys).where(eq(schema.providerKeys.id, row.id))
 	return c.json({message: 'Deleted'})
 })
 
@@ -91,6 +121,8 @@ providersRouter.delete('/:id', async c => {
 providersRouter.get('/internal/:userId/:provider', async c => {
 	const reqUserId = c.req.param('userId')
 	const provider = c.req.param('provider')
+	if (!reqUserId || !provider)
+		return c.json({error: 'userId and provider are required'}, 400)
 
 	// Validate internal service binding request with a shared secret
 	const internalSecret = c.req.header('X-Internal-Secret')

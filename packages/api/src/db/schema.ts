@@ -1,4 +1,10 @@
-import {sqliteTable, text, integer, index} from 'drizzle-orm/sqlite-core'
+import {
+	sqliteTable,
+	text,
+	integer,
+	index,
+	uniqueIndex,
+} from 'drizzle-orm/sqlite-core'
 
 export const users = sqliteTable(
 	'users',
@@ -63,6 +69,7 @@ export const apiKeys = sqliteTable(
 			.references(() => users.id, {onDelete: 'cascade'}),
 		keyPrefix: text('key_prefix').notNull(),
 		keyHash: text('key_hash').notNull().unique(),
+		encryptedKey: text('encrypted_key'),
 		name: text('name').notNull().default('Default Key'),
 		lastUsedAt: integer('last_used_at', {mode: 'timestamp_ms'}),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
@@ -89,7 +96,10 @@ export const providerKeys = sqliteTable(
 			.notNull()
 			.$defaultFn(() => new Date()),
 	},
-	t => [index('provider_keys_user_idx').on(t.userId)],
+	t => [
+		index('provider_keys_user_idx').on(t.userId),
+		uniqueIndex('provider_keys_user_provider_uq').on(t.userId, t.provider),
+	],
 )
 
 export const usageLogs = sqliteTable(

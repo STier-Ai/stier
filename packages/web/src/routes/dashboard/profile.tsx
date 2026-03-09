@@ -33,6 +33,11 @@ function SubscriptionCard() {
 			currentPeriodEnd: null,
 			paypalSubscriptionId: null,
 		}
+	const billing = () =>
+		data()?.billing ?? {
+			upgradesEnabled: true,
+			configurationError: null as string | null,
+		}
 
 	// Activate after PayPal redirect
 	createEffect(() => {
@@ -76,6 +81,15 @@ function SubscriptionCard() {
 	})
 
 	async function upgrade(plan: 'pro' | 'enterprise') {
+		if (!billing().upgradesEnabled) {
+			setMsg({
+				type: 'err',
+				text:
+					billing().configurationError ??
+					'Subscriptions are temporarily unavailable.',
+			})
+			return
+		}
 		setLoading(true)
 		setMsg(null)
 		try {
@@ -175,6 +189,7 @@ function SubscriptionCard() {
 						<Button
 							size="sm"
 							loading={loading()}
+							disabled={!billing().upgradesEnabled}
 							onClick={() => void upgrade('pro')}
 						>
 							⬆️ Upgrade to Pro
@@ -183,11 +198,17 @@ function SubscriptionCard() {
 							size="sm"
 							variant="outline"
 							loading={loading()}
+							disabled={!billing().upgradesEnabled}
 							onClick={() => void upgrade('enterprise')}
 						>
 							🚀 Upgrade to Enterprise
 						</Button>
 					</div>
+					<Show
+						when={!billing().upgradesEnabled && billing().configurationError}
+					>
+						<p class="text-sm text-amber-500">{billing().configurationError}</p>
+					</Show>
 				</Show>
 
 				{/* Cancel button for paid users with active subscription */}
@@ -674,8 +695,17 @@ function TwoFACard(props: {totpEnabled: boolean; onUpdate: () => void}) {
 
 export default function ProfilePage() {
 	const [data, {refetch}] = createResource(() => profile.get())
+	const [tab, setTab] = createSignal<'account' | 'security' | 'subscription'>(
+		'account',
+	)
 
 	const user = () => data()?.user
+	const tabClass = (value: 'account' | 'security' | 'subscription') =>
+		`rounded-lg px-3 py-1.5 text-sm border transition-colors ${
+			tab() === value
+				? 'bg-[var(--primary)] text-[var(--primary-fg)] border-[var(--primary)]'
+				: 'bg-[var(--bg)] text-[var(--fg)] border-[var(--border)] hover:border-[var(--primary)]/40'
+		}`
 
 	return (
 		<DashboardLayout>
@@ -684,6 +714,29 @@ export default function ProfilePage() {
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
 					Manage your account settings and security.
 				</p>
+				<div class="flex items-center gap-2 mb-6 flex-wrap">
+					<button
+						type="button"
+						class={tabClass('account')}
+						onClick={() => setTab('account')}
+					>
+						Account Info
+					</button>
+					<button
+						type="button"
+						class={tabClass('security')}
+						onClick={() => setTab('security')}
+					>
+						Security
+					</button>
+					<button
+						type="button"
+						class={tabClass('subscription')}
+						onClick={() => setTab('subscription')}
+					>
+						Subscription
+					</button>
+				</div>
 
 				<Show
 					when={user()}
@@ -710,17 +763,23 @@ export default function ProfilePage() {
 				>
 					{u => (
 						<div class="flex flex-col gap-6">
-							<AccountCard user={u()} />
-							<SubscriptionCard />
-							<EmailCard user={u()} onUpdate={() => refetch()} />
-							<PasswordCard
-								hasPassword={u().hasPassword}
-								onUpdate={() => refetch()}
-							/>
-							<TwoFACard
-								totpEnabled={u().totpEnabled}
-								onUpdate={() => refetch()}
-							/>
+							<Show when={tab() === 'account'}>
+								<AccountCard user={u()} />
+								<EmailCard user={u()} onUpdate={() => refetch()} />
+							</Show>
+							<Show when={tab() === 'security'}>
+								<PasswordCard
+									hasPassword={u().hasPassword}
+									onUpdate={() => refetch()}
+								/>
+								<TwoFACard
+									totpEnabled={u().totpEnabled}
+									onUpdate={() => refetch()}
+								/>
+							</Show>
+							<Show when={tab() === 'subscription'}>
+								<SubscriptionCard />
+							</Show>
 						</div>
 					)}
 				</Show>
