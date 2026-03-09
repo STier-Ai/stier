@@ -24,7 +24,7 @@ async function authenticateKey(
 	kv: KVNamespace,
 ): Promise<string | null> {
 	if (!authHeader?.startsWith('Bearer ')) return null
-	const key = authHeader.slice(7)
+	const key = authHeader.slice(7).trim()
 	if (!key.startsWith('sk-stier-')) return null
 	const hash = await sha256Hex(key)
 	return kv.get(hash)

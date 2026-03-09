@@ -1,4 +1,10 @@
 import {
+	profile,
+	subscriptions,
+	type SubscriptionInfo,
+	type UserProfile,
+} from '~/lib/api'
+import {
 	createEffect,
 	createResource,
 	createSignal,
@@ -7,9 +13,209 @@ import {
 } from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {CardHeader, Card} from '~/components/ui/Card'
-import {profile, type UserProfile} from '~/lib/api'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
+
+// ─── Subscription card ────────────────────────────────────────────────────────
+
+function SubscriptionCard() {
+	const [data, {refetch}] = createResource(() => subscriptions.get())
+	const [loading, setLoading] = createSignal(false)
+	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
+		null,
+	)
+
+	const sub = (): SubscriptionInfo =>
+		data()?.subscription ?? {
+			id: null,
+			plan: 'free',
+			status: 'active',
+			currentPeriodEnd: null,
+			paypalSubscriptionId: null,
+		}
+
+	// Activate after PayPal redirect
+	createEffect(() => {
+		const params = new URLSearchParams(window.location.search)
+		const status = params.get('subscription')
+		const subId = params.get('subscription_id') ?? params.get('token')
+		if (status === 'approved' && subId) {
+			void (async () => {
+				setLoading(true)
+				try {
+					await subscriptions.activate(subId)
+					setMsg({
+						type: 'ok',
+						text: 'Subscription activated! Welcome to your new plan.',
+					})
+					refetch()
+					// Clean URL
+					const url = new URL(window.location.href)
+					url.searchParams.delete('subscription')
+					url.searchParams.delete('subscription_id')
+					url.searchParams.delete('token')
+					window.history.replaceState(null, '', url.toString())
+				} catch (err: unknown) {
+					setMsg({
+						type: 'err',
+						text:
+							err instanceof Error
+								? err.message
+								: 'Failed to activate subscription.',
+					})
+				} finally {
+					setLoading(false)
+				}
+			})()
+		} else if (status === 'cancelled') {
+			setMsg({type: 'err', text: 'Subscription setup was cancelled.'})
+			const url = new URL(window.location.href)
+			url.searchParams.delete('subscription')
+			window.history.replaceState(null, '', url.toString())
+		}
+	})
+
+	async function upgrade(plan: 'pro' | 'enterprise') {
+		setLoading(true)
+		setMsg(null)
+		try {
+			const res = await subscriptions.create(plan)
+			window.location.href = res.approvalUrl
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text: err instanceof Error ? err.message : 'Failed to start upgrade.',
+			})
+			setLoading(false)
+		}
+	}
+
+	async function cancel() {
+		if (!confirm('Are you sure you want to cancel your subscription?')) return
+		setLoading(true)
+		setMsg(null)
+		try {
+			await subscriptions.cancel()
+			setMsg({
+				type: 'ok',
+				text: 'Subscription cancelled. Access continues until the period ends.',
+			})
+			refetch()
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text:
+					err instanceof Error ? err.message : 'Failed to cancel subscription.',
+			})
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	const planLabel = () => {
+		const p = sub().plan
+		if (p === 'pro') return 'Pro'
+		if (p === 'enterprise') return 'Enterprise'
+		return 'Free'
+	}
+
+	const planColor = () => {
+		const p = sub().plan
+		if (p === 'pro') return 'text-[var(--primary)]'
+		if (p === 'enterprise') return 'text-amber-500'
+		return 'text-[var(--fg-muted)]'
+	}
+
+	return (
+		<Card>
+			<CardHeader
+				title="Subscription"
+				description="Manage your current plan and billing."
+			/>
+			<div class="mt-4 flex flex-col gap-4">
+				<div class="flex items-center justify-between rounded-lg bg-[var(--bg)] border border-[var(--border)] px-4 py-3">
+					<div>
+						<p class="text-xs text-[var(--fg-muted)] mb-0.5">Current plan</p>
+						<p class={`text-lg font-bold ${planColor()}`}>{planLabel()}</p>
+					</div>
+					<Show when={sub().status === 'active' && sub().plan !== 'free'}>
+						<span class="text-xs bg-green-500/15 text-green-500 px-2 py-0.5 rounded-full font-medium">
+							Active
+						</span>
+					</Show>
+					<Show when={sub().status === 'cancelled'}>
+						<span class="text-xs bg-red-500/15 text-red-500 px-2 py-0.5 rounded-full font-medium">
+							Cancelled
+						</span>
+					</Show>
+				</div>
+
+				<Show when={sub().currentPeriodEnd}>
+					<p class="text-sm text-[var(--fg-muted)]">
+						{sub().status === 'cancelled'
+							? 'Access until'
+							: 'Next billing date'}
+						:{' '}
+						<strong class="text-[var(--fg)]">
+							{new Date(sub().currentPeriodEnd ?? '').toLocaleDateString(
+								undefined,
+								{
+									year: 'numeric',
+									month: 'long',
+									day: 'numeric',
+								},
+							)}
+						</strong>
+					</p>
+				</Show>
+
+				{/* Upgrade buttons for free users */}
+				<Show when={sub().plan === 'free'}>
+					<div class="flex flex-col sm:flex-row gap-3">
+						<Button
+							size="sm"
+							loading={loading()}
+							onClick={() => void upgrade('pro')}
+						>
+							⬆️ Upgrade to Pro
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							loading={loading()}
+							onClick={() => void upgrade('enterprise')}
+						>
+							🚀 Upgrade to Enterprise
+						</Button>
+					</div>
+				</Show>
+
+				{/* Cancel button for paid users with active subscription */}
+				<Show when={sub().plan !== 'free' && sub().status === 'active'}>
+					<Button
+						size="sm"
+						variant="outline"
+						class="w-fit text-red-500 border-red-500/30 hover:bg-red-500/10"
+						loading={loading()}
+						onClick={() => void cancel()}
+					>
+						Cancel Subscription
+					</Button>
+				</Show>
+
+				<Show when={msg()}>
+					{m => (
+						<p
+							class={`text-sm ${m().type === 'ok' ? 'text-green-500' : 'text-red-500'}`}
+						>
+							{m().text}
+						</p>
+					)}
+				</Show>
+			</div>
+		</Card>
+	)
+}
 
 // ─── Account info card ────────────────────────────────────────────────────────
 
@@ -505,6 +711,7 @@ export default function ProfilePage() {
 					{u => (
 						<div class="flex flex-col gap-6">
 							<AccountCard user={u()} />
+							<SubscriptionCard />
 							<EmailCard user={u()} onUpdate={() => refetch()} />
 							<PasswordCard
 								hasPassword={u().hasPassword}

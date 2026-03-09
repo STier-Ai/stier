@@ -26,6 +26,7 @@ profileRouter.get('/', async c => {
 			githubId: schema.users.githubId,
 			totpEnabled: schema.users.totpEnabled,
 			verified: schema.users.verified,
+			role: schema.users.role,
 			createdAt: schema.users.createdAt,
 		})
 		.from(schema.users)

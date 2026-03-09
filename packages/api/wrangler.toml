@@ -24,6 +24,7 @@ ENVIRONMENT = "production"
 GITHUB_CLIENT_ID = "Ov23li9EdFZmcYPvz2pM"
 GITHUB_OAUTH_REDIRECT = "https://api.stier-ai.workers.dev/oauth/callback"
 WEB_URL = "https://web.stier-ai.workers.dev"
+PAYPAL_BASE_URL = "https://api-m.paypal.com"
 
 [observability]
 enabled = true
@@ -41,3 +42,7 @@ invocation_logs = true
 # GMAIL_PASSWORD
 # ENCRYPTION_KEY  (generated 32-byte base64 key)
 # GITHUB_CLIENT_SECRET
+# PAYPAL_CLIENT_ID
+# PAYPAL_CLIENT_SECRET
+# PAYPAL_PRO_PLAN_ID
+# PAYPAL_ENTERPRISE_PLAN_ID

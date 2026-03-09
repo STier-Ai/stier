@@ -278,3 +278,44 @@ export const admin = {
 		return req<AdminLogsResponse>(`/admin/logs${q ? '?' + q : ''}`)
 	},
 }
+
+// ─── Subscriptions ───────────────────────────────────────────────
+export type SubscriptionInfo = {
+	id: string | null
+	plan: 'free' | 'pro' | 'enterprise'
+	status: 'active' | 'cancelled'
+	currentPeriodEnd: string | null
+	paypalSubscriptionId: string | null
+}
+export const subscriptions = {
+	get: () => req<{subscription: SubscriptionInfo}>('/subscriptions'),
+	create: (plan: 'pro' | 'enterprise') =>
+		req<{approvalUrl: string; subscriptionId: string}>(
+			'/subscriptions/create',
+			{
+				method: 'POST',
+				body: JSON.stringify({plan}),
+			},
+		),
+	activate: (subscriptionId: string) =>
+		req<{message: string; plan: string}>('/subscriptions/activate', {
+			method: 'POST',
+			body: JSON.stringify({subscriptionId}),
+		}),
+	cancel: () =>
+		req<{message: string}>('/subscriptions/cancel', {method: 'POST'}),
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────
+export function getUserRole(): string {
+	const token = getToken()
+	if (!token) return 'user'
+	try {
+		const part = token.split('.')[1]
+		if (!part) return 'user'
+		const payload = JSON.parse(atob(part)) as {role?: string}
+		return payload.role ?? 'user'
+	} catch {
+		return 'user'
+	}
+}

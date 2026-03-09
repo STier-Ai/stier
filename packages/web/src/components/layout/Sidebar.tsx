@@ -23,7 +23,7 @@ const adminItems = [
 
 function getRole(): string | null {
 	try {
-		const token = localStorage.getItem('token')
+		const token = localStorage.getItem('stier:token')
 		if (!token) return null
 		const part = token.split('.')[1]
 		if (!part) return null

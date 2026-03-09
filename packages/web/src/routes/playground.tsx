@@ -1,7 +1,7 @@
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
+import {createSignal, For, onMount} from 'solid-js'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
-import {createSignal, For} from 'solid-js'
 import {Card} from '~/components/ui/Card'
 
 const GATEWAY_URL =
@@ -18,6 +18,8 @@ const MODELS = [
 
 type Message = {role: 'user' | 'assistant'; content: string}
 
+const LS_KEY = 'stier:saved-key'
+
 export default function Playground() {
 	const [model, setModel] = createSignal(MODELS[0])
 	const [apiKey, setApiKey] = createSignal('')
@@ -25,6 +27,28 @@ export default function Playground() {
 	const [messages, setMessages] = createSignal<Message[]>([])
 	const [loading, setLoading] = createSignal(false)
 	const [error, setError] = createSignal('')
+
+	onMount(() => {
+		const saved = localStorage.getItem(LS_KEY)
+		if (saved) setApiKey(saved)
+	})
+
+	const keyWarning = () => {
+		const k = apiKey().trim()
+		if (!k) return ''
+		if (!k.startsWith('sk-stier-'))
+			return '⚠ Key should start with sk-stier-… — get one from the Keys page'
+		return ''
+	}
+
+	function handleApiKeyChange(
+		e: InputEvent & {currentTarget: HTMLInputElement},
+	) {
+		const v = e.currentTarget.value
+		setApiKey(v)
+		if (v) localStorage.setItem(LS_KEY, v)
+		else localStorage.removeItem(LS_KEY)
+	}
 
 	async function send() {
 		if (!input().trim() || !apiKey()) return
@@ -39,7 +63,7 @@ export default function Playground() {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${apiKey()}`,
+					Authorization: `Bearer ${apiKey().trim()}`,
 				},
 				body: JSON.stringify({
 					model: model(),
@@ -91,20 +115,22 @@ export default function Playground() {
 							type="password"
 							placeholder="sk-stier-..."
 							value={apiKey()}
-							onInput={(e: InputEvent & {currentTarget: HTMLInputElement}) =>
-								setApiKey(e.currentTarget.value)
-							}
+							onInput={handleApiKeyChange}
 						/>
-						<p class="text-xs text-[var(--fg-muted)]">
-							Use your stier API key from the{' '}
-							<a
-								href="/dashboard"
-								class="text-[var(--primary)] hover:underline"
-							>
-								Keys page
-							</a>
-							, not your provider API key.
-						</p>
+						{keyWarning() ? (
+							<p class="text-xs text-amber-500">{keyWarning()}</p>
+						) : (
+							<p class="text-xs text-[var(--fg-muted)]">
+								Use your stier API key from the{' '}
+								<a
+									href="/dashboard"
+									class="text-[var(--primary)] hover:underline"
+								>
+									Keys page
+								</a>
+								, not your provider API key.
+							</p>
+						)}
 					</div>
 					<Button size="sm" variant="ghost" onClick={() => setMessages([])}>
 						Clear

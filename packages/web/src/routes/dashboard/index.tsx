@@ -1,20 +1,23 @@
 ﻿import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {createResource, createSignal, For, Show} from 'solid-js'
+import {keys, getUserRole, type ApiKey} from '~/lib/api'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
-import {keys, type ApiKey} from '~/lib/api'
 
 export default function Dashboard() {
 	const [keyList, {refetch}] = createResource(() => keys.list())
 	const [copied, setCopied] = createSignal('')
 	const [creating, setCreating] = createSignal(false)
 	const [newKey, setNewKey] = createSignal<string | null>(null)
+	const isAdmin = getUserRole() === 'admin'
 
 	async function createKey() {
 		setCreating(true)
 		try {
 			const res = await keys.create()
 			setNewKey(res.key)
+			// Persist so playground can auto-load it
+			localStorage.setItem('stier:saved-key', res.key)
 			refetch()
 		} finally {
 			setCreating(false)
@@ -30,7 +33,16 @@ export default function Dashboard() {
 	return (
 		<DashboardLayout>
 			<div class="max-w-3xl">
-				<h1 class="text-2xl font-bold text-[var(--fg)] mb-1">API Keys</h1>
+				<div class="flex items-center justify-between mb-1">
+					<h1 class="text-2xl font-bold text-[var(--fg)]">API Keys</h1>
+					<Show when={isAdmin}>
+						<a href="/dashboard/admin">
+							<Button size="sm" variant="outline">
+								⚙️ Admin Dashboard
+							</Button>
+						</a>
+					</Show>
+				</div>
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
 					Use these keys to authenticate with the stier gateway.
 				</p>

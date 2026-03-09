@@ -110,3 +110,26 @@ export const usageLogs = sqliteTable(
 	},
 	t => [index('usage_logs_user_idx').on(t.userId)],
 )
+
+export const subscriptions = sqliteTable(
+	'subscriptions',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		plan: text('plan').notNull().default('free'),
+		status: text('status').notNull().default('active'),
+		paypalSubscriptionId: text('paypal_subscription_id'),
+		paypalPlanId: text('paypal_plan_id'),
+		currentPeriodStart: integer('current_period_start', {mode: 'timestamp_ms'}),
+		currentPeriodEnd: integer('current_period_end', {mode: 'timestamp_ms'}),
+		createdAt: integer('created_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+		updatedAt: integer('updated_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	t => [index('subscriptions_user_idx').on(t.userId)],
+)

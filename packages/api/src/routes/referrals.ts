@@ -41,7 +41,7 @@ referralsRouter.get('/stats', async c => {
 	const nextTier = REWARD_TIERS.find(t => total < t.referrals) ?? null
 
 	const shareUrl = user.referralCode
-		? `https://stier.ai/auth/register?ref=${user.referralCode}`
+		? `${c.env.WEB_URL}/auth/register?ref=${user.referralCode}`
 		: null
 
 	return c.json({

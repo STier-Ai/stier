@@ -1,3 +1,4 @@
+import {subscriptionsRouter} from './routes/subscriptions'
 import {referralsRouter} from './routes/referrals'
 import {providersRouter} from './routes/providers'
 import type {JwtPayload} from './middleware/jwt'
@@ -26,6 +27,12 @@ export type Env = {
 	GITHUB_CLIENT_SECRET: string
 	GITHUB_OAUTH_REDIRECT: string
 	WEB_URL: string
+	// PayPal Subscriptions (set via wrangler secret put)
+	PAYPAL_CLIENT_ID: string
+	PAYPAL_CLIENT_SECRET: string
+	PAYPAL_PRO_PLAN_ID: string
+	PAYPAL_ENTERPRISE_PLAN_ID: string
+	PAYPAL_BASE_URL: string
 }
 
 export type Variables = {
@@ -60,6 +67,7 @@ app.route('/usage', usageRouter)
 app.route('/oauth', oauthRouter)
 app.route('/profile', profileRouter)
 app.route('/referrals', referralsRouter)
+app.route('/subscriptions', subscriptionsRouter)
 app.route('/admin', adminRouter)
 
 app.get('/health', c => c.json({ok: true, service: 'stier-api'}))
