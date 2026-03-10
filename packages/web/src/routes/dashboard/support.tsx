@@ -103,6 +103,7 @@ export default function SupportPage() {
 							<option value="billing">Billing</option>
 							<option value="bug">Bug</option>
 							<option value="feature">Feature request</option>
+							<option value="provider-request">Provider request</option>
 						</select>
 						<textarea
 							class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm min-h-32"
@@ -110,6 +111,28 @@ export default function SupportPage() {
 							value={message()}
 							onInput={event => setMessage(event.currentTarget.value)}
 						/>
+						<div class="rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg-muted)] space-y-2">
+							<p class="font-medium text-[var(--fg)]">Request a new provider</p>
+							<p>
+								Share which OpenAI-compatible or Workers AI model you need and
+								any base URL or docs link.
+							</p>
+							<button
+								type="button"
+								class="rounded-md border border-[var(--border)] bg-[var(--bg-card)] px-2 py-1 text-[var(--fg)] text-xs font-medium hover:bg-[var(--bg)]"
+								onClick={() => {
+									setCategory('provider-request')
+									if (!subject()) setSubject('Provider request')
+									if (!message()) {
+										setMessage(
+											'Please add Kivest/OpenCode-like provider:\nBase URL: \nModels needed: \nNotes: ',
+										)
+									}
+								}}
+							>
+								Use provider-request template
+							</button>
+						</div>
 						<textarea
 							class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs min-h-20"
 							placeholder="Attachment URLs (one per line)"

@@ -34,6 +34,18 @@ const PROVIDERS = [
 		icon: '☁️',
 		placeholder: 'your-azure-key',
 	},
+	{
+		id: 'kivest',
+		name: 'Kivest AI',
+		icon: '🆓',
+		placeholder: 'sk-... (Get free at ai.ezif.in)',
+	},
+	{
+		id: 'opencode',
+		name: 'OpenCode (OpenAI-compatible)',
+		icon: '🧩',
+		placeholder: 'sk-... (Get free at api.opencode.ai)',
+	},
 ]
 
 type KeyHealth = 'checking' | 'valid' | 'invalid' | null
@@ -61,8 +73,11 @@ export default function Providers() {
 		try {
 			const result = await providers.test(providerId)
 			setHealth(h => ({...h, [providerId]: result.valid ? 'valid' : 'invalid'}))
-			if (!result.valid && result.message) {
-				setHealthMsg(m => ({...m, [providerId]: result.message!}))
+			if (!result.valid) {
+				setHealthMsg(m => ({
+					...m,
+					[providerId]: result.message ?? 'Key invalid or unreachable',
+				}))
 			}
 		} catch {
 			setHealth(h => ({...h, [providerId]: null}))

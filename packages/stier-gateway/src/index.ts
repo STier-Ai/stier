@@ -200,6 +200,24 @@ const wellKnown = [
 	{id: 'openai/gpt-4.1-mini', object: 'model', created: 0, owned_by: 'openai'},
 	{id: 'openai/o1', object: 'model', created: 0, owned_by: 'openai'},
 	{
+		id: 'kivest/gpt-5.2',
+		object: 'model',
+		created: 0,
+		owned_by: 'kivest',
+	},
+	{
+		id: 'kivest/qwen3.5-flash',
+		object: 'model',
+		created: 0,
+		owned_by: 'kivest',
+	},
+	{
+		id: 'opencode/gpt-4o-mini',
+		object: 'model',
+		created: 0,
+		owned_by: 'opencode',
+	},
+	{
 		id: 'gemini/gemini-2.5-flash',
 		object: 'model',
 		created: 0,
@@ -249,12 +267,21 @@ app.get('/v1/models', async c => {
 	}
 
 	// Fetch models from all providers the user has configured, in parallel
-	const PROVIDER_IDS = ['openai', 'gemini', 'anthropic', 'openrouter'] as const
+	const PROVIDER_IDS = [
+		'openai',
+		'gemini',
+		'anthropic',
+		'openrouter',
+		'kivest',
+		'opencode',
+	] as const
 	const PROVIDER_OWNED_BY: Record<string, string> = {
 		openai: 'openai',
 		gemini: 'google',
 		anthropic: 'anthropic',
 		openrouter: 'openrouter',
+		kivest: 'kivest',
+		opencode: 'opencode',
 	}
 
 	const aiGatewayBaseUrl = `https://gateway.ai.cloudflare.com/v1/${c.env.ACCOUNT_ID}/${c.env.GATEWAY_ID}`

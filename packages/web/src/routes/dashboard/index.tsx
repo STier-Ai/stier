@@ -150,7 +150,7 @@ export default function Dashboard() {
 					</Show>
 				</div>
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
-					Use these keys to authenticate with the stier gateway.
+					Use these keys to authenticate with the S-Tier gateway.
 				</p>
 
 				<Show when={newKey()}>
@@ -257,7 +257,7 @@ export default function Dashboard() {
 										</span>
 										<div>
 											<span class="font-medium text-[var(--fg)]">
-												Create your stier API key
+												Create your S-Tier API key
 											</span>
 											<p class="text-[var(--fg-muted)]">
 												Click "New key" above to get your{' '}

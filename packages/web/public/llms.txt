@@ -1,0 +1,58 @@
+# S-Tier AI - The Unified LLM Gateway
+
+> One Key. All Models. S-Tier Performance.
+
+## Overview
+S-Tier (formerly Stier AI) is a unified API gateway that lets you access any LLM provider (OpenAI, Anthropic, Gemini, etc.) using a single `sk-stier-...` API key. It runs on Cloudflare Workers for edge latency.
+
+## Base URL
+`https://stier-gateway.workers.dev/v1` (or your custom domain)
+
+## Usage
+Use this URL as a drop-in replacement for OpenAI's `https://api.openai.com/v1`.
+Authentication: `Authorization: Bearer sk-stier-...`
+
+Free routing provided by the platform currently covers **Workers AI** models only.
+Other providers listed here are available when you bring your own provider API key (BYOK).
+
+## Supported Providers & Models
+Model IDs follow the format: `provider/model-id`
+
+### OpenAI
+- `openai/gpt-4o`
+- `openai/gpt-4-turbo`
+- `openai/gpt-3.5-turbo`
+
+### Anthropic
+- `anthropic/claude-3-opus`
+- `anthropic/claude-3-sonnet`
+- `anthropic/claude-3-haiku`
+
+### Google Gemini
+- `gemini/gemini-1.5-pro`
+- `gemini/gemini-1.5-flash`
+
+### Kivest AI (BYOK)
+Bring your own free Kivest key from https://ai.ezif.in (not platform-provided)
+- `kivest/gpt-5.2`
+- `kivest/claude-opus-4.5`
+- `kivest/gemini-3-flash`
+- `kivest/qwen3.5-plus`
+
+### OpenCode (BYOK)
+Bring your own OpenCode key from https://api.opencode.ai (not platform-provided)
+- `opencode/gpt-4o-mini`
+- `opencode/gpt-4o`
+
+### Workers AI (Platform Free Tier)
+- `workers-ai/@cf/meta/llama-3-8b-instruct`
+- `workers-ai/@cf/meta/llama-3-70b-instruct`
+
+### Others
+- `groq/llama3-70b-8192`
+- `mistral/mistral-large`
+- `deepseek/deepseek-chat`
+- `openrouter/auto`
+
+## Documentation
+Full docs: https://web.stier-ai.workers.dev/docs

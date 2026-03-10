@@ -12,6 +12,7 @@
 		"lint:fix": "eslint src --fix",
 		"migrate": "wrangler d1 migrations apply stier-db --remote",
 		"migrate:local": "wrangler d1 migrations apply stier-db --local",
+		"test": "bun test",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

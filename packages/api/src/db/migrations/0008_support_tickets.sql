@@ -1,4 +1,4 @@
-CREATE TABLE support_tickets (
+CREATE TABLE IF NOT EXISTS support_tickets (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -10,11 +10,11 @@ CREATE TABLE support_tickets (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX support_tickets_user_idx ON support_tickets(user_id);
-CREATE INDEX support_tickets_status_idx ON support_tickets(status);
-CREATE INDEX support_tickets_updated_idx ON support_tickets(updated_at);
+CREATE INDEX IF NOT EXISTS support_tickets_user_idx ON support_tickets(user_id);
+CREATE INDEX IF NOT EXISTS support_tickets_status_idx ON support_tickets(status);
+CREATE INDEX IF NOT EXISTS support_tickets_updated_idx ON support_tickets(updated_at);
 
-CREATE TABLE support_ticket_replies (
+CREATE TABLE IF NOT EXISTS support_ticket_replies (
   id TEXT PRIMARY KEY NOT NULL,
   ticket_id TEXT NOT NULL,
   author_user_id TEXT NOT NULL,
@@ -25,6 +25,6 @@ CREATE TABLE support_ticket_replies (
   FOREIGN KEY (author_user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX support_ticket_replies_ticket_idx ON support_ticket_replies(ticket_id);
-CREATE INDEX support_ticket_replies_author_idx ON support_ticket_replies(author_user_id);
-CREATE INDEX support_ticket_replies_created_idx ON support_ticket_replies(created_at);
+CREATE INDEX IF NOT EXISTS support_ticket_replies_ticket_idx ON support_ticket_replies(ticket_id);
+CREATE INDEX IF NOT EXISTS support_ticket_replies_author_idx ON support_ticket_replies(author_user_id);
+CREATE INDEX IF NOT EXISTS support_ticket_replies_created_idx ON support_ticket_replies(created_at);

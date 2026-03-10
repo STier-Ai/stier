@@ -1,8 +1,8 @@
-import {createKiloClient, createKiloServer} from '@kilocode/sdk'
+import {createStierClient, createStierServer} from '@stier-ai/sdk'
 import {pathToFileURL} from 'bun'
 
-const server = await createKiloServer()
-const client = createKiloClient({baseUrl: server.url})
+const server = await createStierServer()
+const client = createStierClient({baseUrl: server.url})
 
 const input = await Array.fromAsync(new Bun.Glob('packages/core/*.ts').scan())
 

@@ -58,7 +58,7 @@ export function DashboardLayout(props: DashboardLayoutProps) {
 						class="flex items-center gap-2 font-bold text-[var(--fg)]"
 					>
 						<span class="text-[var(--primary)]">⚡</span>
-						<span>stier.ai</span>
+						<span>S-Tier</span>
 					</a>
 
 					<button

@@ -37,7 +37,7 @@ export function Navbar() {
 				{/* Brand */}
 				<a href="/" class="flex items-center gap-2 font-bold text-[var(--fg)]">
 					<span class="text-xl text-[var(--primary)]">⚡</span>
-					<span>stier.ai</span>
+					<span>S-Tier</span>
 				</a>
 
 				{/* Desktop nav */}

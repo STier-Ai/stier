@@ -56,7 +56,7 @@ export function Sidebar(props: SidebarProps) {
 			<div class="px-4 h-14 flex items-center justify-between border-b border-[var(--border)]">
 				<a href="/" class="flex items-center gap-2 font-bold text-[var(--fg)]">
 					<span class="text-xl text-[var(--primary)]">⚡</span>
-					<span>stier.ai</span>
+					<span>S-Tier</span>
 				</a>
 				<Show when={props.onClose}>
 					<button

@@ -60,7 +60,7 @@ export default function Login() {
 			<div class="w-full max-w-sm">
 				<div class="mb-8 text-center">
 					<a href="/" class="text-2xl font-bold text-[var(--fg)]">
-						<span class="text-[var(--primary)]">⚡</span> stier.ai
+						<span class="text-[var(--primary)]">⚡</span> S-Tier
 					</a>
 					<p class="mt-2 text-sm text-[var(--fg-muted)]">
 						Sign in to your account

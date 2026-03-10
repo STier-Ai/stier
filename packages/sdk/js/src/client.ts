@@ -1,11 +1,11 @@
 export * from './gen/types.gen.js'
 
+import {KiloClient as StierClient} from './gen/sdk.gen.js'
 import {createClient} from './gen/client/client.gen.js'
 import {type Config} from './gen/client/types.gen.js'
-import {KiloClient} from './gen/sdk.gen.js'
-export {type Config as KiloClientConfig, KiloClient}
+export {type Config as StierClientConfig, StierClient}
 
-export function createKiloClient(config?: Config & {directory?: string}) {
+export function createStierClient(config?: Config & {directory?: string}) {
 	if (!config?.fetch) {
 		const customFetch: any = (req: any) => {
 			// @ts-ignore
@@ -26,5 +26,5 @@ export function createKiloClient(config?: Config & {directory?: string}) {
 	}
 
 	const client = createClient(config)
-	return new KiloClient({client})
+	return new StierClient({client})
 }

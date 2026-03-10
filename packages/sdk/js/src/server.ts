@@ -1,7 +1,7 @@
 import {type Config} from './gen/types.gen.js'
 import {spawn} from 'node:child_process'
 
-// kilocode_change start - Merge existing KILO_CONFIG_CONTENT with new config
+// kilocode_change start - Merge existing STIER_CONFIG_CONTENT with new config
 // This preserves Kilocode-injected modes when spawning nested CLI instances
 function mergeConfig(
 	existing: Config | undefined,
@@ -25,7 +25,7 @@ function mergeConfig(
 }
 
 function parseExistingConfig(): Config | undefined {
-	const content = process.env.KILO_CONFIG_CONTENT
+	const content = process.env.STIER_CONFIG_CONTENT
 	if (!content) return undefined
 	try {
 		return JSON.parse(content)
@@ -57,7 +57,7 @@ export type TuiOptions = {
 	config?: Config
 }
 
-export async function createKiloServer(options?: ServerOptions) {
+export async function createStierServer(options?: ServerOptions) {
 	options = Object.assign(
 		{
 			hostname: '127.0.0.1',
@@ -81,7 +81,7 @@ export async function createKiloServer(options?: ServerOptions) {
 		signal: options.signal,
 		env: {
 			...process.env,
-			KILO_CONFIG_CONTENT: buildConfigEnv(options.config), // kilocode_change
+			STIER_CONFIG_CONTENT: buildConfigEnv(options.config), // kilocode_change
 		},
 	})
 
@@ -142,7 +142,7 @@ export async function createKiloServer(options?: ServerOptions) {
 	}
 }
 
-export function createKiloTui(options?: TuiOptions) {
+export function createStierTui(options?: TuiOptions) {
 	const args = []
 
 	if (options?.project) {
@@ -165,7 +165,7 @@ export function createKiloTui(options?: TuiOptions) {
 		stdio: 'inherit',
 		env: {
 			...process.env,
-			KILO_CONFIG_CONTENT: buildConfigEnv(options?.config), // kilocode_change
+			STIER_CONFIG_CONTENT: buildConfigEnv(options?.config), // kilocode_change
 		},
 	})
 

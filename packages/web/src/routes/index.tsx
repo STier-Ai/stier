@@ -6,7 +6,7 @@ const features = [
 	{
 		icon: '🔑',
 		title: 'Replace 10 keys with 1',
-		desc: 'Bring your own OpenAI, Gemini, Anthropic, Groq, DeepSeek keys. One stier key routes to all of them.',
+		desc: 'Bring your own OpenAI, Gemini, Anthropic, Groq, DeepSeek keys. One S-Tier key routes to all of them.',
 	},
 	{
 		icon: '🌐',
@@ -26,7 +26,7 @@ const features = [
 	{
 		icon: '🔒',
 		title: 'Your keys, encrypted',
-		desc: 'Provider keys are AES-GCM encrypted at rest. stier never sees your traffic.',
+		desc: 'Provider keys are AES-GCM encrypted at rest. S-Tier never sees your traffic.',
 	},
 	{
 		icon: '🆓',
@@ -44,7 +44,7 @@ const steps = [
 	},
 	{
 		n: '3',
-		title: 'Get your stier key',
+		title: 'Get your S-Tier key',
 		desc: 'One sk-stier-… key replaces all of them.',
 	},
 	{
@@ -70,7 +70,7 @@ export default function Home() {
 					<span class="text-[var(--primary)]">with 1</span>
 				</h1>
 				<p class="text-lg sm:text-xl text-[var(--fg-muted)] max-w-2xl mx-auto mb-10">
-					Bring your own OpenAI, Gemini, Anthropic, Groq, DeepSeek keys. stier
+					Bring your own OpenAI, Gemini, Anthropic, Groq, DeepSeek keys. S-Tier
 					gives you a single OpenAI-compatible endpoint that routes to all of
 					them — like Cloudflare AI Gateway, but with key management built in.
 				</p>
@@ -96,7 +96,7 @@ export default function Home() {
 const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_KEY })
 // ...and 8 more`}</pre>
 					<p class="text-xs text-[var(--fg-muted)] mb-3 font-sans">
-						After — one stier key:
+						After — one S-Tier key:
 					</p>
 					<pre class="text-green-400">{`const openai = new OpenAI({
   baseURL: "https://gateway.stier.ai/v1",
@@ -142,7 +142,9 @@ await openai.chat.completions.create({
 							<h3 class="text-lg font-semibold text-[var(--fg)] mb-1">
 								{f.title}
 							</h3>
-							<p class="text-sm text-[var(--fg-muted)]">{f.desc}</p>
+							<p class="text-sm text-[var(--fg-muted)]">
+								{f.desc.replace(/stier/g, 'S-Tier')}
+							</p>
 						</Card>
 					))}
 				</div>
@@ -151,7 +153,7 @@ await openai.chat.completions.create({
 			{/* Footer */}
 			<footer class="border-t border-[var(--border)] py-8 text-center text-sm text-[var(--fg-muted)]">
 				<p>
-					stier.ai — Built on Cloudflare Workers ·{' '}
+					S-Tier AI — Built on Cloudflare Workers ·{' '}
 					<a
 						href="https://github.com/stier-ai/stier-ai"
 						class="text-[var(--primary)] hover:underline"

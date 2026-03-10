@@ -1,6 +1,6 @@
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
+import {createMemo, createResource, For, Show} from 'solid-js'
 import {Card, CardHeader} from '~/components/ui/Card'
-import {createResource, For, Show} from 'solid-js'
 import {usage} from '~/lib/api'
 
 const FREE_MODELS = [
@@ -62,6 +62,22 @@ function formatCtx(tokens: number) {
 
 export default function FreeModels() {
 	const [freeUsage] = createResource(() => usage.free())
+	const markdownDoc = createMemo(() => {
+		const models = FREE_MODELS.map(
+			m => `- **${m.name}** (${m.provider}) — \`${m.id}\``,
+		).join('\n')
+
+		return `# S-Tier Free Models\n\nPlatform-provided free routing is powered by Cloudflare Workers AI. Use your S-Tier key with any OpenAI-compatible client.\n\n## Base URL\nhttps://stier-gateway.stier-ai.workers.dev/v1\n\n## How to call\n\`\`\`python\nfrom openai import OpenAI\nclient = OpenAI(\n    base_url="https://stier-gateway.stier-ai.workers.dev/v1",\n    api_key="sk-stier-...",\n)\nresp = client.chat.completions.create(\n    model="${FREE_MODELS[0]?.id ?? ''}",\n    messages=[{\"role\": \"user\", \"content\": \"Hello!\"}],\n)\nprint(resp.choices[0].message.content)\n\`\`\`\n\n## Models\n${models}\n\nDaily free quota resets automatically; see the dashboard for remaining requests.`
+	})
+
+	const copyMarkdown = async () => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard) return
+		try {
+			await navigator.clipboard.writeText(markdownDoc())
+		} catch (err) {
+			console.error(err)
+		}
+	}
 
 	const usedPct = () => {
 		const u = freeUsage()
@@ -82,10 +98,27 @@ export default function FreeModels() {
 	return (
 		<DashboardLayout>
 			<div class="max-w-4xl">
-				<h1 class="text-2xl font-bold text-[var(--fg)] mb-1">Free Models</h1>
+				<div class="flex items-center justify-between gap-3 flex-wrap mb-1">
+					<div>
+						<h1 class="text-2xl font-bold text-[var(--fg)]">
+							S-Tier Free Models
+						</h1>
+						<p class="text-sm text-[var(--fg-muted)]">
+							Platform-provided Workers AI access; no extra provider keys
+							needed.
+						</p>
+					</div>
+					<button
+						type="button"
+						onClick={copyMarkdown}
+						class="px-3 py-2 text-xs font-semibold rounded bg-[var(--primary)] text-white hover:opacity-90 transition"
+					>
+						Export docs (Markdown)
+					</button>
+				</div>
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
-					Workers AI models available to all users — no API key required.
-					Powered by Cloudflare&apos;s AI infrastructure.
+					Bring-your-own keys unlock Kivest and OpenCode; this page covers the
+					platform free tier only.
 				</p>
 
 				{/* Quota card */}

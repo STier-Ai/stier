@@ -12,6 +12,7 @@
 		"dev": "wrangler dev",
 		"lint": "eslint src",
 		"lint:fix": "eslint src --fix",
+		"test": "bun test",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

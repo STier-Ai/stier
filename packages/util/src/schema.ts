@@ -66,6 +66,8 @@ export const SupportedProviderSchema = z.enum([
 	'deepseek',
 	'fireworks',
 	'azure-openai',
+	'kivest',
+	'opencode',
 ])
 
 export type SupportedProvider = z.infer<typeof SupportedProviderSchema>
