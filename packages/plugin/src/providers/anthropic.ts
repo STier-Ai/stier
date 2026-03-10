@@ -29,9 +29,7 @@ export class AnthropicProvider implements LLMProvider {
 		},
 	]
 
-	private baseUrl(ctx: ProviderContext): string {
-		return `${ctx.aiGatewayBaseUrl}/anthropic`
-	}
+	private static readonly BASE_URL = 'https://api.anthropic.com'
 
 	async models(_ctx: ProviderContext): Promise<ProviderModel[]> {
 		return AnthropicProvider.MODELS
@@ -51,7 +49,7 @@ export class AnthropicProvider implements LLMProvider {
 				content: typeof m.content === 'string' ? m.content : '',
 			}))
 
-		const res = await fetch(`${this.baseUrl(ctx)}/v1/messages`, {
+		const res = await fetch(`${AnthropicProvider.BASE_URL}/v1/messages`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -121,7 +119,7 @@ export class AnthropicProvider implements LLMProvider {
 				role: m.role as 'user' | 'assistant',
 				content: typeof m.content === 'string' ? m.content : '',
 			}))
-		const res = await fetch(`${this.baseUrl(ctx)}/v1/messages`, {
+		const res = await fetch(`${AnthropicProvider.BASE_URL}/v1/messages`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',

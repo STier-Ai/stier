@@ -190,6 +190,41 @@ providersRouter.delete('/:id', jwtMiddleware, async c => {
 	return c.json({message: 'Deleted'})
 })
 
+/** Test a stored provider key — decrypts and validates against live provider auth */
+providersRouter.get('/test/:provider', jwtMiddleware, async c => {
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
+	const provider = c.req.param('provider')
+	if (!provider) return c.json({error: 'provider is required'}, 400)
+
+	const encryptionKey = c.env.ENCRYPTION_KEY
+	if (!encryptionKey)
+		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
+
+	const db = getDb(c.env.DB.withSession('first-primary'))
+	const row = await db
+		.select()
+		.from(schema.providerKeys)
+		.where(
+			and(
+				eq(schema.providerKeys.userId, userId),
+				eq(schema.providerKeys.provider, provider),
+			),
+		)
+		.get()
+
+	if (!row) return c.json({error: 'Provider key not found'}, 404)
+
+	const apiKey = await decrypt(row.encryptedKey, encryptionKey)
+	const result = await validateProviderKey(provider, apiKey)
+
+	if (!result.ok) {
+		return c.json({valid: false, message: result.message}, 200)
+	}
+	return c.json({valid: true}, 200)
+})
+
 /** Internal endpoint called by stier-gateway to fetch provider keys */
 providersRouter.get('/internal/:userId/:provider', async c => {
 	const reqUserId = c.req.param('userId')

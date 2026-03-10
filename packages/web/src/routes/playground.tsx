@@ -182,7 +182,22 @@ type Message = {role: 'user' | 'assistant'; content: string}
 
 const LS_KEY = 'stier:saved-key'
 
-function formatGatewayError(message: string, selectedModel: string): string {
+const PROVIDER_DISPLAY: Record<string, string> = {
+	openai: 'OpenAI',
+	gemini: 'Gemini',
+	anthropic: 'Anthropic',
+	openrouter: 'OpenRouter',
+	groq: 'Groq',
+	mistral: 'Mistral',
+	workers_ai: 'Workers AI',
+}
+
+function providerDisplay(raw: string | undefined): string | null {
+	if (!raw) return null
+	return PROVIDER_DISPLAY[raw.toLowerCase()] ?? raw
+}
+
+function formatGatewayError(message: string, _selectedModel: string): string {
 	const lower = message.toLowerCase()
 
 	if (lower.includes('no api key configured for provider')) {
@@ -190,39 +205,49 @@ function formatGatewayError(message: string, selectedModel: string): string {
 	}
 
 	if (lower.includes('provider api key rejected')) {
-		// Gateway message format: "Provider API key rejected for {provider}. Update it in Dashboard > Providers."
 		const match = message.match(/Provider API key rejected for (\w[\w-]*)\./)
-		const rawProvider = match?.[1]
-		const PROVIDER_DISPLAY: Record<string, string> = {
-			openai: 'OpenAI',
-			gemini: 'Gemini',
-			anthropic: 'Anthropic',
-			openrouter: 'OpenRouter',
-			groq: 'Groq',
-			mistral: 'Mistral',
-		}
-		const displayName = rawProvider
-			? (PROVIDER_DISPLAY[rawProvider] ?? rawProvider)
-			: null
-		if (displayName) {
-			return `Your ${displayName} API key was rejected. Update it in Dashboard → Providers.`
-		}
-		return 'Provider API key rejected. Update the matching provider key in Dashboard → Providers.'
+		const name = providerDisplay(match?.[1])
+		return name
+			? `Your ${name} API key was rejected. Update it in Dashboard → Providers.`
+			: 'Provider API key rejected. Update the matching provider key in Dashboard → Providers.'
+	}
+
+	if (lower.includes('insufficient credits')) {
+		const match = message.match(/your (\w[\w-]*) account/)
+		const name = providerDisplay(match?.[1])
+		return name
+			? `Insufficient credits on your ${name} account. Add credits to continue or switch to a free model.`
+			: 'Insufficient credits on your provider account. Add credits to continue or switch to a free model.'
 	}
 
 	if (
-		lower.includes('429') ||
 		lower.includes('rate limit') ||
-		lower.includes('quota')
+		lower.includes('quota') ||
+		lower.includes('429')
 	) {
 		return 'Provider rate limit reached. Retry shortly or choose another model/provider.'
+	}
+
+	// 4xx client errors from provider — gateway surfaces actual message, pass it through
+	if (lower.includes(' error:')) {
+		// e.g. "openrouter error: Model not found" or "gemini error: API key not valid"
+		return message
 	}
 
 	if (
 		lower.includes('502') ||
 		lower.includes('503') ||
 		lower.includes('504') ||
-		lower.includes('provider request failed')
+		lower.includes('temporarily unavailable') ||
+		lower.includes('upstream')
+	) {
+		return 'Provider is temporarily unavailable. Try again in a moment or switch model/provider.'
+	}
+
+	// Narrow catch-all: only show generic message for remaining "provider request failed" cases
+	if (
+		lower.includes('provider request failed') ||
+		lower.includes('provider error')
 	) {
 		return 'Provider is temporarily unavailable. Try again in a moment or switch model/provider.'
 	}

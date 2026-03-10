@@ -335,6 +335,21 @@ app.post('/v1/chat/completions', async c => {
 		const lower = message.toLowerCase()
 		const status = statusFromMessage(message)
 
+		// Try to extract the actual provider error body embedded in plugin error strings
+		// e.g. "OpenRouter error 400: {"error":{"message":"No credits"}}"
+		let providerErrorMsg: string | null = null
+		const bodyMatch = message.match(/(?:error|stream error) \d{3}: (.+)$/s)
+		if (bodyMatch?.[1]) {
+			try {
+				const parsed = JSON.parse(bodyMatch[1]) as Record<string, unknown>
+				const errObj = parsed?.error as Record<string, unknown> | undefined
+				providerErrorMsg =
+					(errObj?.message as string) ?? (parsed?.message as string) ?? null
+			} catch {
+				// not JSON — ignore
+			}
+		}
+
 		if (
 			status === 401 ||
 			status === 403 ||
@@ -349,6 +364,21 @@ app.post('/v1/chat/completions', async c => {
 					},
 				},
 				400,
+			)
+		}
+
+		if (
+			status === 402 ||
+			(lower.includes('insufficient') && lower.includes('credit'))
+		) {
+			return c.json(
+				{
+					error: {
+						message: `Insufficient credits on your ${providerId} account. Add credits to continue using this provider.`,
+						type: 'provider_credits_error',
+					},
+				},
+				402,
 			)
 		}
 
@@ -386,10 +416,27 @@ app.post('/v1/chat/completions', async c => {
 			)
 		}
 
+		// Other 4xx — surface the actual provider error when available
+		if (status !== null && status >= 400 && status < 500) {
+			return c.json(
+				{
+					error: {
+						message: providerErrorMsg
+							? `${providerId} error: ${providerErrorMsg}`
+							: `Provider returned an error (HTTP ${status}) for ${providerId}. Check model name and request format.`,
+						type: 'provider_client_error',
+					},
+				},
+				400,
+			)
+		}
+
 		return c.json(
 			{
 				error: {
-					message: `Provider request failed: ${message}`,
+					message: providerErrorMsg
+						? `Provider error from ${providerId}: ${providerErrorMsg}`
+						: `Provider request failed for ${providerId}. Please retry or switch model/provider.`,
 					type: 'provider_error',
 				},
 			},

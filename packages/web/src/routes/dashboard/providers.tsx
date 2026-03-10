@@ -1,5 +1,5 @@
-﻿import {DashboardLayout} from '~/components/layout/DashboardLayout'
-import {createResource, createSignal, For, Show} from 'solid-js'
+﻿import {createResource, createSignal, For, Show, onMount} from 'solid-js'
+import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {providers, type ProviderEntry} from '~/lib/api'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
@@ -36,16 +36,73 @@ const PROVIDERS = [
 	},
 ]
 
+type KeyHealth = 'checking' | 'valid' | 'invalid' | null
+
 export default function Providers() {
 	const [configured, {refetch}] = createResource(() => providers.list())
 	const [adding, setAdding] = createSignal<string | null>(null)
 	const [apiKey, setApiKey] = createSignal('')
 	const [saving, setSaving] = createSignal(false)
 	const [error, setError] = createSignal('')
+	const [health, setHealth] = createSignal<Record<string, KeyHealth>>({})
+	const [healthMsg, setHealthMsg] = createSignal<Record<string, string>>({})
 
 	const isConfigured = (id: string) =>
 		configured()?.providers?.some((p: ProviderEntry) => p.provider === id) ??
 		false
+
+	async function testKey(providerId: string) {
+		setHealth(h => ({...h, [providerId]: 'checking'}))
+		setHealthMsg(m => {
+			const copy = {...m}
+			delete copy[providerId]
+			return copy
+		})
+		try {
+			const result = await providers.test(providerId)
+			setHealth(h => ({...h, [providerId]: result.valid ? 'valid' : 'invalid'}))
+			if (!result.valid && result.message) {
+				setHealthMsg(m => ({...m, [providerId]: result.message!}))
+			}
+		} catch {
+			setHealth(h => ({...h, [providerId]: null}))
+		}
+	}
+
+	// Auto-test configured providers on load (parallel, validatable providers only)
+	const VALIDATABLE = new Set(['openai', 'gemini', 'anthropic', 'openrouter'])
+
+	onMount(() => {
+		// Wait for resource to settle then auto-test
+		const tryTest = () => {
+			const list = configured()
+			if (!list) return
+			const toTest = (list.providers ?? [])
+				.map((p: ProviderEntry) => p.provider)
+				.filter((id: string) => VALIDATABLE.has(id))
+			void Promise.all(toTest.map((id: string) => testKey(id)))
+		}
+
+		// Poll until resource is loaded
+		const timer = setInterval(() => {
+			if (!configured.loading) {
+				clearInterval(timer)
+				tryTest()
+			}
+		}, 100)
+	})
+
+	function healthBadge(id: string) {
+		const h = health()[id]
+		if (!isConfigured(id)) return null
+		if (h === 'checking')
+			return <span class="text-xs text-[var(--fg-muted)]">⏳ Checking…</span>
+		if (h === 'valid')
+			return <span class="text-xs text-emerald-500">✅ Valid</span>
+		if (h === 'invalid')
+			return <span class="text-xs text-red-400">⚠️ Invalid</span>
+		return <span class="text-xs text-[var(--fg-muted)]">Configured</span>
+	}
 
 	async function save(providerId: string) {
 		setSaving(true)
@@ -55,6 +112,10 @@ export default function Providers() {
 			setAdding(null)
 			setApiKey('')
 			refetch()
+			// Re-test after saving a new key
+			if (VALIDATABLE.has(providerId)) {
+				void testKey(providerId)
+			}
 		} catch (e: unknown) {
 			setError(e instanceof Error ? e.message : 'Failed to save key')
 		} finally {
@@ -80,24 +141,39 @@ export default function Providers() {
 										<div>
 											<p class="font-medium text-[var(--fg)]">{p.name}</p>
 											<p class="text-xs text-[var(--fg-muted)]">
-												{isConfigured(p.id)
-													? '✅ Configured'
-													: 'Not configured'}
+												{healthBadge(p.id)}
 											</p>
 										</div>
 									</div>
 									<div class="flex flex-wrap gap-2 shrink-0">
 										{isConfigured(p.id) ? (
-											<Button
-												size="sm"
-												variant="ghost"
-												class="text-red-500"
-												onClick={() => {
-													void providers.delete(p.id).then(() => refetch())
-												}}
-											>
-												Remove
-											</Button>
+											<>
+												<Button
+													size="sm"
+													variant="ghost"
+													onClick={() => void testKey(p.id)}
+													disabled={health()[p.id] === 'checking'}
+												>
+													Test
+												</Button>
+												<Button
+													size="sm"
+													variant="ghost"
+													class="text-red-500"
+													onClick={() => {
+														void providers.delete(p.id).then(() => {
+															setHealth(h => {
+																const copy = {...h}
+																delete copy[p.id]
+																return copy
+															})
+															refetch()
+														})
+													}}
+												>
+													Remove
+												</Button>
+											</>
 										) : null}
 										<Button
 											size="sm"
@@ -108,6 +184,13 @@ export default function Providers() {
 										</Button>
 									</div>
 								</div>
+
+								<Show when={health()[p.id] === 'invalid'}>
+									<div class="mt-2 text-xs text-red-400 bg-red-500/10 rounded px-3 py-2">
+										{healthMsg()[p.id] ??
+											'This key is invalid or expired. Please update it.'}
+									</div>
+								</Show>
 
 								<Show when={adding() === p.id}>
 									<div class="mt-4 flex flex-col sm:flex-row gap-2">

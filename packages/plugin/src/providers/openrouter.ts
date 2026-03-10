@@ -11,12 +11,10 @@ export class OpenRouterProvider implements LLMProvider {
 	readonly id = 'openrouter'
 	readonly name = 'OpenRouter'
 
-	private baseUrl(ctx: ProviderContext): string {
-		return `${ctx.aiGatewayBaseUrl}/openrouter`
-	}
+	private static readonly BASE_URL = 'https://openrouter.ai'
 
 	async models(ctx: ProviderContext): Promise<ProviderModel[]> {
-		const res = await fetch(`${this.baseUrl(ctx)}/api/v1/models`, {
+		const res = await fetch(`${OpenRouterProvider.BASE_URL}/api/v1/models`, {
 			headers: {Authorization: `Bearer ${ctx.apiKey}`},
 		})
 		if (!res.ok) return []
@@ -36,16 +34,19 @@ export class OpenRouterProvider implements LLMProvider {
 	): Promise<ChatCompletionResponse> {
 		const {stream: _stream, model: rawModel, ...rest} = req
 		const model = rawModel.replace(/^openrouter\//, '')
-		const res = await fetch(`${this.baseUrl(ctx)}/api/v1/chat/completions`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${ctx.apiKey}`,
-				'HTTP-Referer': 'https://stier.ai',
-				'X-Title': 'stier-ai gateway',
+		const res = await fetch(
+			`${OpenRouterProvider.BASE_URL}/api/v1/chat/completions`,
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${ctx.apiKey}`,
+					'HTTP-Referer': 'https://stier.ai',
+					'X-Title': 'stier-ai gateway',
+				},
+				body: JSON.stringify({...rest, model, stream: false}),
 			},
-			body: JSON.stringify({...rest, model, stream: false}),
-		})
+		)
 		if (!res.ok) {
 			const text = await res.text()
 			throw new Error(`OpenRouter error ${res.status}: ${text}`)
@@ -59,16 +60,19 @@ export class OpenRouterProvider implements LLMProvider {
 	): Promise<ReadableStream<Uint8Array>> {
 		const {model: rawModel, ...rest} = req
 		const model = rawModel.replace(/^openrouter\//, '')
-		const res = await fetch(`${this.baseUrl(ctx)}/api/v1/chat/completions`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${ctx.apiKey}`,
-				'HTTP-Referer': 'https://stier.ai',
-				'X-Title': 'stier-ai gateway',
+		const res = await fetch(
+			`${OpenRouterProvider.BASE_URL}/api/v1/chat/completions`,
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${ctx.apiKey}`,
+					'HTTP-Referer': 'https://stier.ai',
+					'X-Title': 'stier-ai gateway',
+				},
+				body: JSON.stringify({...rest, model, stream: true}),
 			},
-			body: JSON.stringify({...rest, model, stream: true}),
-		})
+		)
 		if (!res.ok || !res.body) {
 			const text = await res.text()
 			throw new Error(`OpenRouter stream error ${res.status}: ${text}`)

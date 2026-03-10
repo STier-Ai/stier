@@ -10,12 +10,10 @@ export class OpenAIProvider implements LLMProvider {
 	readonly id = 'openai'
 	readonly name = 'OpenAI'
 
-	private baseUrl(ctx: ProviderContext): string {
-		return `${ctx.aiGatewayBaseUrl}/openai`
-	}
+	private static readonly BASE_URL = 'https://api.openai.com'
 
 	async models(ctx: ProviderContext): Promise<ProviderModel[]> {
-		const res = await fetch(`${this.baseUrl(ctx)}/v1/models`, {
+		const res = await fetch(`${OpenAIProvider.BASE_URL}/v1/models`, {
 			headers: {Authorization: `Bearer ${ctx.apiKey}`},
 		})
 		if (!res.ok) throw new Error(`OpenAI models error: ${res.status}`)
@@ -31,7 +29,7 @@ export class OpenAIProvider implements LLMProvider {
 	): Promise<ChatCompletionResponse> {
 		const {stream: _stream, model: rawModel, ...rest} = req
 		const model = rawModel.replace(/^openai\//, '')
-		const res = await fetch(`${this.baseUrl(ctx)}/v1/chat/completions`, {
+		const res = await fetch(`${OpenAIProvider.BASE_URL}/v1/chat/completions`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -52,7 +50,7 @@ export class OpenAIProvider implements LLMProvider {
 	): Promise<ReadableStream<Uint8Array>> {
 		const {model: rawModel, ...rest} = req
 		const model = rawModel.replace(/^openai\//, '')
-		const res = await fetch(`${this.baseUrl(ctx)}/v1/chat/completions`, {
+		const res = await fetch(`${OpenAIProvider.BASE_URL}/v1/chat/completions`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',

@@ -93,9 +93,7 @@ export class GeminiProvider implements LLMProvider {
 		},
 	]
 
-	private baseUrl(ctx: ProviderContext): string {
-		return `${ctx.aiGatewayBaseUrl}/google-ai-studio`
-	}
+	private static readonly BASE_URL = 'https://generativelanguage.googleapis.com'
 
 	async models(_ctx: ProviderContext): Promise<ProviderModel[]> {
 		return GeminiProvider.MODELS
@@ -108,7 +106,7 @@ export class GeminiProvider implements LLMProvider {
 		const model = req.model.replace(/^gemini\//, '')
 		const contents = toGeminiMessages(req.messages)
 		const res = await fetch(
-			`${this.baseUrl(ctx)}/v1beta/models/${model}:generateContent?key=${ctx.apiKey}`,
+			`${GeminiProvider.BASE_URL}/v1beta/models/${model}:generateContent?key=${ctx.apiKey}`,
 			{
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
@@ -158,7 +156,7 @@ export class GeminiProvider implements LLMProvider {
 		const model = req.model.replace(/^gemini\//, '')
 		const contents = toGeminiMessages(req.messages)
 		const res = await fetch(
-			`${this.baseUrl(ctx)}/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${ctx.apiKey}`,
+			`${GeminiProvider.BASE_URL}/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${ctx.apiKey}`,
 			{
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},

@@ -136,6 +136,8 @@ export const providers = {
 		}),
 	delete: (provider: string) =>
 		req(`/providers/${provider}`, {method: 'DELETE'}),
+	test: (provider: string) =>
+		req<{valid: boolean; message?: string}>(`/providers/test/${provider}`),
 }
 
 // ─── Usage ───────────────────────────────────────────────────────
