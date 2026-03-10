@@ -1,6 +1,7 @@
 import {hashPassword, verifyPassword} from '@stier-ai/util/crypto'
 import {RegisterSchema, LoginSchema} from '@stier-ai/util/schema'
 import {turnstileMiddleware} from '../middleware/turnstile'
+import {sendVerificationEmail} from '../lib/email'
 import {nanoid} from '@stier-ai/util/identifier'
 import {verifyTotp} from '../middleware/totp'
 import type {Env, Variables} from '../index'
@@ -75,6 +76,7 @@ authRouter.post('/register', turnstileMiddleware, async c => {
 	}
 
 	// TODO: send verification email
+	c.executionCtx.waitUntil(sendVerificationEmail(c.env, email, verifyToken))
 
 	return c.json(
 		{message: 'Registration successful. Please verify your email.'},

@@ -25,6 +25,8 @@ GITHUB_CLIENT_ID = "Ov23li9EdFZmcYPvz2pM"
 GITHUB_OAUTH_REDIRECT = "https://api.stier-ai.workers.dev/oauth/callback"
 WEB_URL = "https://web.stier-ai.workers.dev"
 PAYPAL_ME = "https://paypal.me/involvex"
+# Resend sender address — update to "noreply@yourdomain.com" once a custom domain is verified
+RESEND_FROM_EMAIL = "onboarding@resend.dev"
 
 [observability]
 enabled = true
@@ -42,3 +44,4 @@ invocation_logs = true
 # GMAIL_PASSWORD
 # ENCRYPTION_KEY  (generated 32-byte base64 key)
 # GITHUB_CLIENT_SECRET
+# RESEND_API_KEY   (from https://resend.com/api-keys)
