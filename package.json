@@ -92,7 +92,7 @@
 		"prettier-plugin-sort-imports": "1.8.11",
 		"semver": "7.7.4",
 		"sst": "4.2.2",
-		"turbo": "2.8.14",
+		"turbo": "2.8.15",
 		"typescript-eslint": "^8.35.1"
 	},
 	"peerDependencies": {},
