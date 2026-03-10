@@ -540,7 +540,9 @@ adminRouter.post('/newsletter', async c => {
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					from: `S-Tier <${c.env.GMAIL ?? 'noreply@stier.ai'}>`,
+					from:
+						c.env.RESEND_FROM_EMAIL ??
+						`S-Tier <${c.env.GMAIL ?? 'noreply@stier.ai'}>`,
 					to: [email],
 					subject: subject.trim(),
 					html: htmlBody,
@@ -550,14 +552,12 @@ adminRouter.post('/newsletter', async c => {
 				sent++
 			} else {
 				failed++
-				console.error(
-					`Failed to send to ${email}:`,
-					await res.text().catch(() => ``),
-				)
+				const errText = await res.text().catch(() => ``)
+				console.error(`Failed to send newsletter to ${email}:`, errText)
 			}
 		} catch (err) {
 			failed++
-			console.error(`Error sending to ${email}:`, err)
+			console.error(`Error sending newsletter to ${email}:`, err)
 		}
 	}
 

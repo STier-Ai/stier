@@ -8,7 +8,7 @@ import {
 } from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {Card, CardHeader} from '~/components/ui/Card'
-import {usage} from '~/lib/api'
+import {usage, getToken} from '~/lib/api'
 
 const FREE_MODELS = [
 	{
@@ -86,6 +86,8 @@ function QuotaCard() {
 		return `Resets in ${m}m`
 	}
 
+	const isAuth = () => !!getToken()
+
 	return (
 		<Card class="mb-8">
 			<div class="flex items-start justify-between gap-4 mb-3">
@@ -95,48 +97,65 @@ function QuotaCard() {
 						Shared across all Workers AI models
 					</p>
 				</div>
-				<Show when={freeUsage()}>
+				<Show when={isAuth() && freeUsage()}>
 					<span class="text-xs text-[var(--fg-muted)]">{resetsIn()}</span>
 				</Show>
 			</div>
 
-			<ErrorBoundary
+			<Show
+				when={isAuth()}
 				fallback={
-					<p class="text-xs text-[var(--fg-muted)]">
-						Quota information unavailable
-					</p>
+					<div class="p-3 bg-[var(--bg)] border border-[var(--border)] rounded-lg text-center">
+						<p class="text-xs text-[var(--fg-muted)]">
+							<a
+								href="/auth/login"
+								class="text-[var(--primary)] font-medium hover:underline"
+							>
+								Log in
+							</a>{' '}
+							to track your personal daily quota.
+						</p>
+					</div>
 				}
 			>
-				<Suspense
+				<ErrorBoundary
 					fallback={
-						<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
+						<p class="text-xs text-[var(--fg-muted)]">
+							Quota information unavailable
+						</p>
 					}
 				>
-					<Show
-						when={!freeUsage.loading}
+					<Suspense
 						fallback={
 							<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
 						}
 					>
-						<div class="h-3 bg-[var(--bg)] rounded-full overflow-hidden">
-							<div
-								class="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
-								style={{width: `${usedPct()}%`}}
-							/>
-						</div>
-						<div class="flex justify-between mt-2 text-xs text-[var(--fg-muted)]">
-							<span>
-								{freeUsage()?.used ?? 0} / {freeUsage()?.limit ?? 100} requests
-								used
-							</span>
-							<span>
-								{(freeUsage()?.limit ?? 100) - (freeUsage()?.used ?? 0)}{' '}
-								remaining
-							</span>
-						</div>
-					</Show>
-				</Suspense>
-			</ErrorBoundary>
+						<Show
+							when={!freeUsage.loading}
+							fallback={
+								<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
+							}
+						>
+							<div class="h-3 bg-[var(--bg)] rounded-full overflow-hidden">
+								<div
+									class="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
+									style={{width: `${usedPct()}%`}}
+								/>
+							</div>
+							<div class="flex justify-between mt-2 text-xs">
+								<span class="text-[var(--fg-muted)]">
+									{freeUsage()?.used ?? 0} / {freeUsage()?.limit ?? 100}{' '}
+									requests used
+								</span>
+								<span class="font-medium text-[var(--primary)]">
+									{(freeUsage()?.limit ?? 100) - (freeUsage()?.used ?? 0)}{' '}
+									remaining
+								</span>
+							</div>
+						</Show>
+					</Suspense>
+				</ErrorBoundary>
+			</Show>
 		</Card>
 	)
 }

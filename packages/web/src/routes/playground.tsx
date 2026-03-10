@@ -1,4 +1,11 @@
-import {createMemo, createResource, createSignal, For, onMount} from 'solid-js'
+import {
+	createMemo,
+	createResource,
+	createSignal,
+	For,
+	onMount,
+	Show,
+} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
@@ -208,6 +215,7 @@ export default function Playground() {
 	const [input, setInput] = createSignal('')
 	const [messages, setMessages] = createSignal<Message[]>([])
 	const [loading, setLoading] = createSignal(false)
+	const [streaming, setStreaming] = createSignal(true)
 	const [error, setError] = createSignal('')
 	const [ownKeys] = createResource(() => keys.list())
 	const groupedModels = createMemo(() => {
@@ -266,6 +274,23 @@ export default function Playground() {
 		return ''
 	}
 
+	async function selectOwnKey(id: string) {
+		try {
+			const revealed = await keys.reveal(id)
+			setApiKey(revealed.key)
+			localStorage.setItem(LS_KEY, revealed.key)
+			// Trigger model refresh
+			void fetchModelsFromGateway(revealed.key).then(fetched => {
+				if (fetched.length > 0) {
+					setModelOptions(fetched)
+					writeModelCache(fetched)
+				}
+			})
+		} catch (err) {
+			console.error('Failed to reveal key:', err)
+		}
+	}
+
 	function handleApiKeyChange(
 		e: InputEvent & {currentTarget: HTMLInputElement},
 	) {
@@ -283,6 +308,14 @@ export default function Playground() {
 		setLoading(true)
 		setError('')
 
+		if (streaming()) {
+			await sendStreaming(userMsg)
+		} else {
+			await sendNonStreaming(userMsg)
+		}
+	}
+
+	async function sendNonStreaming(userMsg: Message) {
 		try {
 			const res = await fetch(`${GATEWAY_URL}/v1/chat/completions`, {
 				method: 'POST',
@@ -318,10 +351,98 @@ export default function Playground() {
 		}
 	}
 
+	async function sendStreaming(userMsg: Message) {
+		const assistantMsg: Message = {role: 'assistant', content: ''}
+		setMessages(m => [...m, assistantMsg])
+
+		try {
+			const res = await fetch(`${GATEWAY_URL}/v1/chat/completions`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${apiKey().trim()}`,
+				},
+				body: JSON.stringify({
+					model: model(),
+					messages: [...messages().slice(0, -1), userMsg],
+					stream: true,
+				}),
+			})
+
+			if (!res.ok) {
+				const body = await res.json().catch(() => ({}))
+				throw new Error(
+					(body as {error?: {message?: string}})?.error?.message ??
+						res.statusText,
+				)
+			}
+
+			const reader = res.body?.getReader()
+			if (!reader) throw new Error('No reader available')
+
+			const decoder = new TextDecoder()
+			let buffer = ''
+
+			while (true) {
+				const {done, value} = await reader.read()
+				if (done) break
+
+				buffer += decoder.decode(value, {stream: true})
+				const lines = buffer.split('\n')
+				buffer = lines.pop() ?? ''
+
+				for (const line of lines) {
+					const trimmed = line.trim()
+					if (!trimmed || trimmed === 'data: [DONE]') continue
+					if (trimmed.startsWith('data: ')) {
+						try {
+							const json = JSON.parse(trimmed.slice(6))
+							const delta = json.choices?.[0]?.delta?.content ?? ''
+							if (delta) {
+								setMessages(prev => {
+									const next = [...prev]
+									const idx = next.length - 1
+									if (idx >= 0 && next[idx]) {
+										next[idx] = {
+											...next[idx],
+											content: next[idx]!.content + delta,
+										}
+									}
+									return next
+								})
+							}
+						} catch {
+							/* skip malformed lines */
+						}
+					}
+				}
+			}
+		} catch (e: unknown) {
+			const raw = e instanceof Error ? e.message : 'Streaming failed'
+			setError(formatGatewayError(raw, model() ?? ''))
+			setMessages(m => m.slice(0, -1)) // Remove empty assistant msg
+		} finally {
+			setLoading(false)
+		}
+	}
+
 	return (
 		<DashboardLayout>
 			<div class="flex flex-col h-full">
-				<h1 class="text-2xl font-bold text-[var(--fg)] mb-4">Playground</h1>
+				<div class="flex items-center justify-between mb-4">
+					<h1 class="text-2xl font-bold text-[var(--fg)]">Playground</h1>
+					<div class="flex items-center gap-2">
+						<label class="text-xs text-[var(--fg-muted)] flex items-center gap-1.5 cursor-pointer">
+							<input
+								type="checkbox"
+								checked={streaming()}
+								onChange={e => setStreaming(e.currentTarget.checked)}
+								class="accent-[var(--primary)]"
+							/>
+							Stream responses
+						</label>
+					</div>
+				</div>
 
 				{/* Config bar */}
 				<div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3 mb-4">
@@ -338,9 +459,7 @@ export default function Playground() {
 									<optgroup label={providerLabel(group.provider)}>
 										<For each={group.options}>
 											{option => (
-												<option value={option.id}>
-													{option.label} ({option.id})
-												</option>
+												<option value={option.id}>{option.label}</option>
 											)}
 										</For>
 									</optgroup>
@@ -349,13 +468,31 @@ export default function Playground() {
 						</select>
 					</div>
 					<div class="flex-1 sm:max-w-xs flex flex-col gap-1">
-						<Input
-							label="stier API key"
-							type="password"
-							placeholder="sk-stier-..."
-							value={apiKey()}
-							onInput={handleApiKeyChange}
-						/>
+						<div class="flex items-end gap-2">
+							<div class="flex-1">
+								<Input
+									label="stier API key"
+									type="password"
+									placeholder="sk-stier-..."
+									value={apiKey()}
+									onInput={handleApiKeyChange}
+								/>
+							</div>
+							<Show when={ownKeys()?.keys && ownKeys()!.keys.length > 0}>
+								<select
+									class="h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-2 text-xs text-[var(--fg)] outline-none focus:border-[var(--primary)]"
+									onChange={e => selectOwnKey(e.currentTarget.value)}
+									value=""
+								>
+									<option value="" disabled selected>
+										Pick one...
+									</option>
+									<For each={ownKeys()?.keys}>
+										{k => <option value={k.id}>{k.name || k.prefix}</option>}
+									</For>
+								</select>
+							</Show>
+						</div>
 						{keyWarning() ? (
 							<p class="text-xs text-amber-500">{keyWarning()}</p>
 						) : (
@@ -367,7 +504,7 @@ export default function Playground() {
 								>
 									Keys page
 								</a>
-								, not your provider API key.
+								.
 							</p>
 						)}
 					</div>

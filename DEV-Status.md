@@ -107,24 +107,22 @@ Applied migrations:
 - [x] Admin dashboard (user management, support tickets)
 - [x] Email notifications opt-in (profile toggle)
 - [x] Admin newsletter (Resend.com, opt-in users only)
-- [x] TypeScript SDK (`@stier-ai/sdk` — `createStier()`)
+- [x] TypeScript SDK (`@stier-ai/sdk` — v2 consolidated)
 - [x] Referral system
 - [x] Status page worker
 - [x] llms.txt + docs page with Markdown export
+- [x] Playground page with streaming support and key selector
 
 ---
 
 ## Known Issues / Tech Debt
 
-| Issue                                                         | Priority | Notes                                                              |
-| ------------------------------------------------------------- | -------- | ------------------------------------------------------------------ |
-| SDK has kilocode leftover files (`src/gen/`, `src/server.ts`) | Low      | `src/v2/` is the real SDK; old code should be removed              |
-| Free models page quota card shows 0 when unauthenticated      | Low      | Normal behaviour — add guest notice                                |
-| OpenCode non-standard URL `/chatcompletions`                  | Done     | Special-cased in provider plugin                                   |
-| Resend sender domain not verified                             | Medium   | Production email may go to spam; verify domain in Resend dashboard |
-| No CI/CD pipeline (GitHub Actions)                            | Medium   | All deploys are manual via `bun run deploy`                        |
-| No automated tests                                            | Medium   | No unit or integration tests yet                                   |
-| Workers AI daily limit not enforced on gateway restart        | Low      | KV TTL handles expiry; edge case on very first request             |
+| Issue                                                  | Priority | Notes                                                              |
+| ------------------------------------------------------ | -------- | ------------------------------------------------------------------ |
+| Resend sender domain not verified                      | Medium   | Production email may go to spam; verify domain in Resend dashboard |
+| No CI/CD pipeline (GitHub Actions)                     | Medium   | All deploys are manual via `bun run deploy`                        |
+| No automated tests                                     | Medium   | No unit or integration tests yet                                   |
+| Workers AI daily limit not enforced on gateway restart | Low      | KV TTL handles expiry; edge case on very first request             |
 
 ---
 
@@ -133,17 +131,14 @@ Applied migrations:
 ### High Impact (do next)
 
 1. **Verify email delivery** — confirm Resend domain setup; test newsletter end-to-end
-2. **SDK cleanup** — remove `src/gen/` and `src/server.ts`; make `src/index.ts` export from `src/v2/`
-3. **Free models quota UI** — show remaining daily quota on free-models page
-4. **Playground page** — in-browser chat using the gateway (already a route stub)
+2. **Usage analytics page** — charts for token usage over time
+3. **Model listing endpoint polish** — `/v1/models` returns all BYOK + free models merged
 
 ### Medium Impact
 
-6. **Model listing endpoint polish** — `/v1/models` returns all BYOK + free models merged
-7. **Usage analytics page** — charts for token usage over time
-8. **Pricing/plans page** — document free tier limits vs future paid tiers
-9. **Provider health checks** — show live status per provider on status page
-10. **Rate limiting** — global per-user request rate limit at gateway level
+4. **Pricing/plans page** — document free tier limits vs future paid tiers
+5. **Provider health checks** — show live status per provider on status page
+6. **Rate limiting** — global per-user request rate limit at gateway level
 
 ### Lower Priority / Future
 
