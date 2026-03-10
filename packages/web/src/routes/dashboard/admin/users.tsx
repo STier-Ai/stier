@@ -7,7 +7,6 @@ import {
 import {createResource, createSignal, For, Show, Suspense} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {AdminSubnav} from '~/components/layout/AdminSubnav'
-
 type EditDraft = {
 	email: string
 	username: string
@@ -71,6 +70,7 @@ export default function AdminUsers() {
 	const [editingId, setEditingId] = createSignal<string | null>(null)
 	const [editDraft, setEditDraft] = createSignal<EditDraft | null>(null)
 	const [actionError, setActionError] = createSignal<string | null>(null)
+	const [planEditingId, setPlanEditingId] = createSignal<string | null>(null)
 	const currentUserId = getCurrentUserIdFromToken()
 
 	type UserFilters = {page: number; search: string}
@@ -160,6 +160,32 @@ export default function AdminUsers() {
 		} catch (error) {
 			setActionError(
 				error instanceof Error ? error.message : 'Failed to delete user.',
+			)
+		} finally {
+			setUpdatingId(null)
+		}
+	}
+
+	async function setUserPlan(
+		userId: string,
+		plan: 'free' | 'pro' | 'enterprise',
+	) {
+		const status = plan === 'free' ? 'cancelled' : 'active'
+		if (
+			!confirm(
+				`Set user plan to "${plan}"${status === 'active' ? ' (active, +30 days)' : ' (free)'}?`,
+			)
+		)
+			return
+		setActionError(null)
+		setUpdatingId(userId)
+		try {
+			await admin.setUserPlan(userId, plan, status)
+			setPlanEditingId(null)
+			await refetch()
+		} catch (error) {
+			setActionError(
+				error instanceof Error ? error.message : 'Failed to update plan.',
 			)
 		} finally {
 			setUpdatingId(null)
@@ -375,6 +401,56 @@ export default function AdminUsers() {
 																	>
 																		Cancel
 																	</button>
+																</Show>
+																{/* Plan management */}
+																<Show
+																	when={planEditingId() === user.id}
+																	fallback={
+																		<button
+																			onClick={() => setPlanEditingId(user.id)}
+																			disabled={updatingId() === user.id}
+																			class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--primary)] transition-colors disabled:opacity-50"
+																		>
+																			Plan
+																		</button>
+																	}
+																>
+																	<div class="flex gap-1 flex-wrap">
+																		<button
+																			onClick={() =>
+																				void setUserPlan(user.id, 'free')
+																			}
+																			disabled={updatingId() === user.id}
+																			class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors disabled:opacity-50"
+																		>
+																			Free
+																		</button>
+																		<button
+																			onClick={() =>
+																				void setUserPlan(user.id, 'pro')
+																			}
+																			disabled={updatingId() === user.id}
+																			class="text-xs px-2 py-1 rounded border border-blue-300 text-blue-600 hover:bg-blue-50 dark:border-blue-900/40 dark:text-blue-300 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50"
+																		>
+																			Pro
+																		</button>
+																		<button
+																			onClick={() =>
+																				void setUserPlan(user.id, 'enterprise')
+																			}
+																			disabled={updatingId() === user.id}
+																			class="text-xs px-2 py-1 rounded border border-amber-300 text-amber-600 hover:bg-amber-50 dark:border-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-900/20 transition-colors disabled:opacity-50"
+																		>
+																			Ent.
+																		</button>
+																		<button
+																			onClick={() => setPlanEditingId(null)}
+																			disabled={updatingId() === user.id}
+																			class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors disabled:opacity-50"
+																		>
+																			✕
+																		</button>
+																	</div>
 																</Show>
 																<button
 																	onClick={() => void deleteUser(user, 'soft')}

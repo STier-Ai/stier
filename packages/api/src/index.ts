@@ -28,12 +28,8 @@ export type Env = {
 	GITHUB_CLIENT_SECRET: string
 	GITHUB_OAUTH_REDIRECT: string
 	WEB_URL: string
-	// PayPal Subscriptions (set via wrangler secret put)
-	PAYPAL_CLIENT_ID: string
-	PAYPAL_CLIENT_SECRET: string
-	PAYPAL_PRO_PLAN_ID: string
-	PAYPAL_ENTERPRISE_PLAN_ID: string
-	PAYPAL_BASE_URL: string
+	// PayPal.me payment link (e.g. "https://paypal.me/yourusername")
+	PAYPAL_ME: string
 }
 
 export type Variables = {

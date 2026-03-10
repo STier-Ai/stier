@@ -294,6 +294,15 @@ export const admin = {
 			method: 'DELETE',
 			body: JSON.stringify({mode}),
 		}),
+	setUserPlan: (
+		id: string,
+		plan: 'free' | 'pro' | 'enterprise',
+		status: 'active' | 'cancelled' | 'pending' = 'active',
+	) =>
+		req<{ok: boolean; plan: string; status: string}>(
+			`/admin/users/${id}/plan`,
+			{method: 'POST', body: JSON.stringify({plan, status})},
+		),
 	logs: (params?: {
 		page?: number
 		limit?: number
@@ -326,28 +335,20 @@ export type SubscriptionState = {
 	subscription: SubscriptionInfo
 	billing: {
 		upgradesEnabled: boolean
-		configurationError: string | null
-		missing?: string[]
 	}
 }
 export const subscriptions = {
 	get: () => req<SubscriptionState>('/subscriptions'),
 	create: (plan: 'pro' | 'enterprise') =>
-		req<{approvalUrl: string; subscriptionId: string}>(
-			'/subscriptions/create',
-			{
-				method: 'POST',
-				body: JSON.stringify({plan}),
-			},
-		),
-	activate: (subscriptionId: string) =>
-		req<{message: string; plan: string; pending?: boolean}>(
-			'/subscriptions/activate',
-			{
-				method: 'POST',
-				body: JSON.stringify({subscriptionId}),
-			},
-		),
+		req<{
+			paymentUrl: string | null
+			plan: string
+			amount: string
+			instructions: string
+		}>('/subscriptions/create', {
+			method: 'POST',
+			body: JSON.stringify({plan}),
+		}),
 	cancel: () =>
 		req<{message: string}>('/subscriptions/cancel', {method: 'POST'}),
 }

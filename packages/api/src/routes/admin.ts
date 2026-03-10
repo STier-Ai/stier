@@ -1,6 +1,7 @@
 import {eq, desc, sql, like, and, gte, or} from 'drizzle-orm'
 import {adminMiddleware} from '../middleware/admin'
 import {hashPassword} from '@stier-ai/util/crypto'
+import {upsertSubscription} from './subscriptions'
 import {jwtMiddleware} from '../middleware/jwt'
 import type {Env, Variables} from '../index'
 import {getDb, schema} from '../db/index'
@@ -446,4 +447,56 @@ adminRouter.get('/logs', async c => {
 		limit,
 		pages: Math.ceil((totalRow[0]?.count ?? 0) / limit),
 	})
+})
+
+/** POST /admin/users/:id/plan — set a user's subscription plan */
+adminRouter.post('/users/:id/plan', async c => {
+	const userId = c.req.param('id')
+	if (!userId) return c.json({error: 'User ID is required'}, 400)
+
+	const body = (await c.req.json().catch(() => null)) as Record<
+		string,
+		unknown
+	> | null
+	const plan = body?.plan as 'free' | 'pro' | 'enterprise' | undefined
+	const status =
+		(body?.status as 'active' | 'cancelled' | 'pending' | undefined) ?? 'active'
+
+	if (!plan || !['free', 'pro', 'enterprise'].includes(plan))
+		return c.json(
+			{error: 'Invalid plan. Choose free, pro, or enterprise.'},
+			400,
+		)
+	if (!['active', 'cancelled', 'pending'].includes(status))
+		return c.json({error: 'Invalid status.'}, 400)
+
+	const db = getDb(c.env.DB)
+	const user = await db
+		.select({id: schema.users.id})
+		.from(schema.users)
+		.where(eq(schema.users.id, userId))
+		.get()
+	if (!user) return c.json({error: 'User not found'}, 404)
+
+	if (plan === 'free') {
+		await db
+			.update(schema.subscriptions)
+			.set({plan: 'free', status: 'cancelled', updatedAt: new Date()})
+			.where(eq(schema.subscriptions.userId, userId))
+		return c.json({ok: true, plan: 'free', status: 'cancelled'})
+	}
+
+	await upsertSubscription(c.env, {
+		userId,
+		plan,
+		status,
+		paypalSubscriptionId: null,
+		paypalPlanId: null,
+		currentPeriodEnd:
+			status === 'active'
+				? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+				: null,
+	})
+
+	return c.json({ok: true, plan, status})
 })

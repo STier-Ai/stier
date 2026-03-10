@@ -5,11 +5,11 @@ import {
 	type UserProfile,
 } from '~/lib/api'
 import {
-	createEffect,
 	createResource,
 	createSignal,
-	Show,
+	createEffect,
 	untrack,
+	Show,
 } from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {CardHeader, Card} from '~/components/ui/Card'
@@ -33,75 +33,29 @@ function SubscriptionCard() {
 			currentPeriodEnd: null,
 			paypalSubscriptionId: null,
 		}
-	const billing = () =>
-		data()?.billing ?? {
-			upgradesEnabled: true,
-			configurationError: null as string | null,
-		}
-
-	// Activate after PayPal redirect
-	createEffect(() => {
-		const params = new URLSearchParams(window.location.search)
-		const status = params.get('subscription')
-		const subId = params.get('subscription_id') ?? params.get('token')
-		if (status === 'approved' && subId) {
-			void (async () => {
-				setLoading(true)
-				try {
-					const activation = await subscriptions.activate(subId)
-					setMsg({
-						type: 'ok',
-						text: activation.pending
-							? 'PayPal approved your subscription, but activation is still pending. It should become active shortly.'
-							: 'Subscription activated! Welcome to your new plan.',
-					})
-					refetch()
-					// Clean URL
-					const url = new URL(window.location.href)
-					url.searchParams.delete('subscription')
-					url.searchParams.delete('subscription_id')
-					url.searchParams.delete('token')
-					window.history.replaceState(null, '', url.toString())
-				} catch (err: unknown) {
-					setMsg({
-						type: 'err',
-						text:
-							err instanceof Error
-								? err.message
-								: 'Failed to activate subscription.',
-					})
-				} finally {
-					setLoading(false)
-				}
-			})()
-		} else if (status === 'cancelled') {
-			setMsg({type: 'err', text: 'Subscription setup was cancelled.'})
-			const url = new URL(window.location.href)
-			url.searchParams.delete('subscription')
-			window.history.replaceState(null, '', url.toString())
-		}
-	})
 
 	async function upgrade(plan: 'pro' | 'enterprise') {
-		if (!billing().upgradesEnabled) {
-			setMsg({
-				type: 'err',
-				text:
-					billing().configurationError ??
-					'Subscriptions are temporarily unavailable.',
-			})
-			return
-		}
 		setLoading(true)
 		setMsg(null)
 		try {
 			const res = await subscriptions.create(plan)
-			window.location.href = res.approvalUrl
+			if (res.paymentUrl) {
+				window.open(res.paymentUrl, '_blank')
+				setMsg({
+					type: 'ok',
+					text:
+						`Payment link opened (${res.amount}/month). ` + res.instructions,
+				})
+			} else {
+				setMsg({type: 'ok', text: res.instructions})
+			}
+			refetch()
 		} catch (err: unknown) {
 			setMsg({
 				type: 'err',
 				text: err instanceof Error ? err.message : 'Failed to start upgrade.',
 			})
+		} finally {
 			setLoading(false)
 		}
 	}
@@ -114,7 +68,7 @@ function SubscriptionCard() {
 			await subscriptions.cancel()
 			setMsg({
 				type: 'ok',
-				text: 'Subscription cancelled. Access continues until the period ends.',
+				text: 'Cancellation requested. Your access continues until the period ends.',
 			})
 			refetch()
 		} catch (err: unknown) {
@@ -161,7 +115,7 @@ function SubscriptionCard() {
 					</Show>
 					<Show when={sub().status === 'pending'}>
 						<span class="text-xs bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-full font-medium">
-							Pending
+							Pending Activation
 						</span>
 					</Show>
 					<Show when={sub().status === 'cancelled'}>
@@ -192,37 +146,30 @@ function SubscriptionCard() {
 
 				{/* Upgrade buttons for free users */}
 				<Show when={sub().plan === 'free'}>
-					<div class="flex flex-col sm:flex-row gap-3">
-						<Button
-							size="sm"
-							loading={loading()}
-							disabled={!billing().upgradesEnabled}
-							onClick={() => void upgrade('pro')}
-						>
-							⬆️ Upgrade to Pro
-						</Button>
-						<Button
-							size="sm"
-							variant="outline"
-							loading={loading()}
-							disabled={!billing().upgradesEnabled}
-							onClick={() => void upgrade('enterprise')}
-						>
-							🚀 Upgrade to Enterprise
-						</Button>
-					</div>
-					<Show
-						when={!billing().upgradesEnabled && billing().configurationError}
-					>
-						<div class="text-sm text-amber-500">
-							<p>{billing().configurationError}</p>
-							<Show when={(billing().missing?.length ?? 0) > 0}>
-								<p class="text-xs mt-1 opacity-90">
-									Missing config: {billing().missing?.join(', ')}
-								</p>
-							</Show>
+					<div class="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-sm text-[var(--fg-muted)]">
+						<p class="font-medium text-[var(--fg)] mb-1">Upgrade your plan</p>
+						<p class="text-xs mb-3">
+							Pay via PayPal — your plan will be activated within 24 hours after
+							payment confirmation.
+						</p>
+						<div class="flex flex-col sm:flex-row gap-3">
+							<Button
+								size="sm"
+								loading={loading()}
+								onClick={() => void upgrade('pro')}
+							>
+								⬆️ Pro — $9.99/month
+							</Button>
+							<Button
+								size="sm"
+								variant="outline"
+								loading={loading()}
+								onClick={() => void upgrade('enterprise')}
+							>
+								🚀 Enterprise — $29.99/month
+							</Button>
 						</div>
-					</Show>
+					</div>
 				</Show>
 
 				{/* Cancel button for paid users with active subscription */}
