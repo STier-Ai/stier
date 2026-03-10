@@ -379,6 +379,11 @@ export const subscriptions = {
 			method: 'POST',
 			body: JSON.stringify({plan}),
 		}),
+	stripeCheckout: (plan: 'pro' | 'enterprise') =>
+		req<{url: string}>('/subscriptions/checkout', {
+			method: 'POST',
+			body: JSON.stringify({plan}),
+		}),
 	cancel: () =>
 		req<{message: string}>('/subscriptions/cancel', {method: 'POST'}),
 }

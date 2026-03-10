@@ -112,6 +112,7 @@ Applied migrations:
 - [x] Status page worker
 - [x] llms.txt + docs page with Markdown export
 - [x] Playground page with streaming support and key selector
+- [x] Stripe subscription integration (Pro/Enterprise tiers)
 
 ---
 

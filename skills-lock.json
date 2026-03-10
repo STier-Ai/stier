@@ -1,0 +1,20 @@
+{
+	"version": 1,
+	"skills": {
+		"email-best-practices": {
+			"source": "resend/email-best-practices",
+			"sourceType": "github",
+			"computedHash": "84584c37f5759255ec20b3d8df7cc5d9096e99fd603dde722f239503de793b6d"
+		},
+		"react-email": {
+			"source": "resend/react-email",
+			"sourceType": "github",
+			"computedHash": "5abde077d6f10a25727a52f8d3ad5bf8c56e8ab17c277e3de32a0a3c32bf6f06"
+		},
+		"resend": {
+			"source": "resend/resend-skills",
+			"sourceType": "github",
+			"computedHash": "410be8656da0c5da571b4c74d8be0aa6bab0be072729fe4dac023c047083b4c8"
+		}
+	}
+}

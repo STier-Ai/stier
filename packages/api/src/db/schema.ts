@@ -136,6 +136,9 @@ export const subscriptions = sqliteTable(
 		status: text('status').notNull().default('active'),
 		paypalSubscriptionId: text('paypal_subscription_id'),
 		paypalPlanId: text('paypal_plan_id'),
+		stripeCustomerId: text('stripe_customer_id'),
+		stripeSubscriptionId: text('stripe_subscription_id'),
+		stripePriceId: text('stripe_price_id'),
 		currentPeriodStart: integer('current_period_start', {mode: 'timestamp_ms'}),
 		currentPeriodEnd: integer('current_period_end', {mode: 'timestamp_ms'}),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})

@@ -106,7 +106,27 @@ function SubscriptionCard() {
 			paypalSubscriptionId: null,
 		}
 
-	async function upgrade(plan: 'pro' | 'enterprise') {
+	async function upgradeStripe(plan: 'pro' | 'enterprise') {
+		setLoading(true)
+		setMsg(null)
+		try {
+			const res = await subscriptions.stripeCheckout(plan)
+			if (res.url) {
+				window.location.href = res.url
+			}
+		} catch (err: unknown) {
+			setMsg({
+				type: 'err',
+				text:
+					err instanceof Error
+						? err.message
+						: 'Failed to start Stripe checkout.',
+			})
+			setLoading(false)
+		}
+	}
+
+	async function upgradePayPal(plan: 'pro' | 'enterprise') {
 		setLoading(true)
 		setMsg(null)
 		try {
@@ -115,8 +135,7 @@ function SubscriptionCard() {
 				window.open(res.paymentUrl, '_blank')
 				setMsg({
 					type: 'ok',
-					text:
-						`Payment link opened (${res.amount}/month). ` + res.instructions,
+					text: `PayPal link opened (${res.amount}/month). ` + res.instructions,
 				})
 			} else {
 				setMsg({type: 'ok', text: res.instructions})
@@ -221,25 +240,51 @@ function SubscriptionCard() {
 					<div class="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-sm text-[var(--fg-muted)]">
 						<p class="font-medium text-[var(--fg)] mb-1">Upgrade your plan</p>
 						<p class="text-xs mb-3">
-							Pay via PayPal — your plan will be activated within 24 hours after
-							payment confirmation.
+							Subscribe via Stripe for instant activation. PayPal is available
+							as a manual fallback.
 						</p>
-						<div class="flex flex-col sm:flex-row gap-3">
-							<Button
-								size="sm"
-								loading={loading()}
-								onClick={() => void upgrade('pro')}
-							>
-								⬆️ Pro — $9.99/month
-							</Button>
-							<Button
-								size="sm"
-								variant="outline"
-								loading={loading()}
-								onClick={() => void upgrade('enterprise')}
-							>
-								🚀 Enterprise — $29.99/month
-							</Button>
+						<div class="flex flex-col gap-4">
+							<div class="flex flex-col sm:flex-row gap-3">
+								<Button
+									size="sm"
+									loading={loading()}
+									onClick={() => void upgradeStripe('pro')}
+								>
+									⬆️ Pro — $9.99/month
+								</Button>
+								<Button
+									size="sm"
+									variant="outline"
+									loading={loading()}
+									onClick={() => void upgradeStripe('enterprise')}
+								>
+									🚀 Enterprise — $29.99/month
+								</Button>
+							</div>
+
+							<div class="pt-3 border-t border-[var(--border)]">
+								<p class="text-[10px] uppercase tracking-wider font-bold mb-2 opacity-50">
+									Manual Fallback
+								</p>
+								<div class="flex flex-col sm:flex-row gap-2">
+									<Button
+										size="sm"
+										variant="ghost"
+										loading={loading()}
+										onClick={() => void upgradePayPal('pro')}
+									>
+										Pay Pro via PayPal
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										loading={loading()}
+										onClick={() => void upgradePayPal('enterprise')}
+									>
+										Pay Enterprise via PayPal
+									</Button>
+								</div>
+							</div>
 						</div>
 					</div>
 				</Show>
