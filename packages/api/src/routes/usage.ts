@@ -41,7 +41,23 @@ usageRouter.get('/summary', jwtMiddleware, async c => {
 	return c.json({summary})
 })
 
-/** Internal endpoint called by stier-gateway to log usage */
+usageRouter.get('/free', jwtMiddleware, async c => {
+	const payload = c.get('jwtPayload')
+	if (!payload) return c.json({error: 'Unauthorized'}, 401)
+	const {sub: userId} = payload
+
+	const today = new Date().toISOString().split('T')[0]
+	const kvKey = `freeQuota:${userId}:${today}`
+	const used = parseInt((await c.env.KEY_INDEX.get(kvKey)) ?? '0', 10)
+	const limit = 100
+
+	const resetsAt = new Date()
+	resetsAt.setUTCDate(resetsAt.getUTCDate() + 1)
+	resetsAt.setUTCHours(0, 0, 0, 0)
+
+	return c.json({used, limit, resetsAt: resetsAt.toISOString()})
+})
+
 usageRouter.post('/internal', async c => {
 	const internalSecret = c.req.header('X-Internal-Secret')
 	if (internalSecret !== c.env.INTERNAL_SECRET)
@@ -54,6 +70,7 @@ usageRouter.post('/internal', async c => {
 		promptTokens: number
 		completionTokens: number
 		totalTokens: number
+		isFree?: boolean
 	}
 
 	const db = getDb(c.env.DB)
@@ -67,6 +84,7 @@ usageRouter.post('/internal', async c => {
 		promptTokens: body.promptTokens,
 		completionTokens: body.completionTokens,
 		totalTokens: body.totalTokens,
+		isFree: body.isFree ?? false,
 		createdAt: new Date(),
 	})
 

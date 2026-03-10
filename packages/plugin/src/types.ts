@@ -38,12 +38,14 @@ export interface ProviderModel {
 
 /** Config passed to each provider at request time */
 export interface ProviderContext {
-	/** User's raw API key for this provider */
-	apiKey: string
+	/** User's raw API key for this provider (not set for Workers AI free tier) */
+	apiKey?: string
 	/** Cloudflare AI Gateway base URL (already includes account + gateway ID) */
 	aiGatewayBaseUrl: string
 	/** CF Workers `fetch` (bound to execution context) */
 	fetch?: typeof fetch
+	/** Cloudflare AI binding — only present for the workers-ai free-tier provider */
+	ai?: Ai
 }
 
 /** Core interface every provider plugin must implement */

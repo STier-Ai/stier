@@ -9,11 +9,21 @@ export {OpenAIProvider} from './providers/openai'
 export {GeminiProvider} from './providers/gemini'
 export {AnthropicProvider} from './providers/anthropic'
 export {OpenRouterProvider} from './providers/openrouter'
+export {WorkersAIProvider, WORKERS_AI_FREE_MODELS} from './providers/workers-ai'
+export {GroqProvider} from './providers/groq'
+export {MistralProvider} from './providers/mistral'
+export {DeepSeekProvider} from './providers/deepseek'
+export {XAIProvider} from './providers/xai'
 
 import {OpenRouterProvider} from './providers/openrouter'
+import {WorkersAIProvider} from './providers/workers-ai'
 import {AnthropicProvider} from './providers/anthropic'
+import {DeepSeekProvider} from './providers/deepseek'
+import {MistralProvider} from './providers/mistral'
 import {OpenAIProvider} from './providers/openai'
 import {GeminiProvider} from './providers/gemini'
+import {GroqProvider} from './providers/groq'
+import {XAIProvider} from './providers/xai'
 import type {LLMProvider} from './types'
 
 const REGISTRY = new Map<string, LLMProvider>([
@@ -21,6 +31,11 @@ const REGISTRY = new Map<string, LLMProvider>([
 	['gemini', new GeminiProvider()],
 	['anthropic', new AnthropicProvider()],
 	['openrouter', new OpenRouterProvider()],
+	['workers-ai', new WorkersAIProvider()],
+	['groq', new GroqProvider()],
+	['mistral', new MistralProvider()],
+	['deepseek', new DeepSeekProvider()],
+	['xai', new XAIProvider()],
 ])
 
 /** Parse provider + model from a combined string like "openai/gpt-4o" */

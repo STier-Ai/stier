@@ -8,10 +8,14 @@ preview_urls = true
 binding = "KEY_INDEX"
 id = "73e167a7433a4ed89240ee699f268c57"
 
+[ai]
+binding = "AI"
+
 [vars]
 ACCOUNT_ID = "6108cdbbffae120e814b99ce0feced7d"
 GATEWAY_ID = "stier-gateway"
 API_URL = "https://api.stier-ai.workers.dev"
+FREE_DAILY_LIMIT = "100"
 
 [[services]]
 binding = "API_SERVICE"
@@ -24,3 +28,4 @@ invocation_logs = true
 
 # Secrets (wrangler secret put):
 # INTERNAL_SECRET
+# OPENROUTER_FREE_KEY

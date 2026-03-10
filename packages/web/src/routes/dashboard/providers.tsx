@@ -131,6 +131,39 @@ export default function Providers() {
 					Configure API keys for your LLM providers. Keys are encrypted at rest.
 				</p>
 
+				{/* Workers AI — always available, no key needed */}
+				<div class="mb-6">
+					<p class="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)] mb-3">
+						Always Available
+					</p>
+					<Card class="border-[var(--primary)]/30 bg-[var(--primary)]/5">
+						<div class="flex items-center justify-between gap-3">
+							<div class="flex items-center gap-3">
+								<span class="text-2xl">☁️</span>
+								<div>
+									<p class="font-medium text-[var(--fg)]">Workers AI</p>
+									<p class="text-xs text-[var(--fg-muted)] mt-0.5">
+										Free · No key required · 100 requests/day
+									</p>
+								</div>
+							</div>
+							<div class="flex items-center gap-2">
+								<span class="text-xs text-emerald-500 font-medium">
+									✅ Active
+								</span>
+								<a href="/dashboard/free-models">
+									<Button size="sm" variant="outline">
+										View models
+									</Button>
+								</a>
+							</div>
+						</div>
+					</Card>
+				</div>
+
+				<p class="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)] mb-3">
+					BYOK Providers
+				</p>
 				<div class="flex flex-col gap-4">
 					<For each={PROVIDERS}>
 						{p => (

@@ -152,9 +152,11 @@ export type UsageSummary = {
 	requests: number
 	totalTokens: number
 }
+export type FreeUsage = {used: number; limit: number; resetsAt: string}
 export const usage = {
 	list: (limit = 50) => req<{usage: UsageEntry[]}>(`/usage?limit=${limit}`),
 	summary: () => req<{summary: UsageSummary[]}>('/usage/summary'),
+	free: () => req<FreeUsage>('/usage/free'),
 }
 
 // ─── Referrals ───────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {createResource, createSignal, For, Show} from 'solid-js'
-import {keys, getUserRole, type ApiKey} from '~/lib/api'
+import {keys, usage, getUserRole, type ApiKey} from '~/lib/api'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
 import {Input} from '~/components/ui/Input'
@@ -9,6 +9,7 @@ const SAVED_KEY_STORAGE = 'stier:saved-key'
 
 export default function Dashboard() {
 	const [keyList, {refetch}] = createResource(() => keys.list())
+	const [freeQuota] = createResource(() => usage.free())
 	const [copied, setCopied] = createSignal('')
 	const [creating, setCreating] = createSignal(false)
 	const [newKey, setNewKey] = createSignal<string | null>(null)
@@ -175,6 +176,44 @@ export default function Dashboard() {
 					</div>
 				</Show>
 
+				{/* Free quota widget */}
+				<a href="/dashboard/free-models" class="block mb-6 group">
+					<Card class="border-[var(--primary)]/20 hover:border-[var(--primary)]/40 transition-colors cursor-pointer">
+						<div class="flex items-center justify-between mb-2">
+							<div>
+								<p class="text-sm font-medium text-[var(--fg)]">
+									🆓 Free Workers AI requests today
+								</p>
+								<p class="text-xs text-[var(--fg-muted)] mt-0.5">
+									No API key needed — powered by Cloudflare Workers AI
+								</p>
+							</div>
+							<span class="text-xs text-[var(--primary)] group-hover:underline">
+								View models →
+							</span>
+						</div>
+						<Show
+							when={!freeQuota.loading}
+							fallback={
+								<div class="h-2 bg-[var(--bg)] rounded-full animate-pulse" />
+							}
+						>
+							<div class="h-2 bg-[var(--bg)] rounded-full overflow-hidden">
+								<div
+									class="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
+									style={{
+										width: `${Math.min(100, Math.round(((freeQuota()?.used ?? 0) / (freeQuota()?.limit ?? 100)) * 100))}%`,
+									}}
+								/>
+							</div>
+							<p class="mt-1.5 text-xs text-[var(--fg-muted)]">
+								{freeQuota()?.used ?? 0} / {freeQuota()?.limit ?? 100} requests
+								used
+							</p>
+						</Show>
+					</Card>
+				</a>
+
 				<Card>
 					<div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
 						<CardHeader
@@ -205,6 +244,67 @@ export default function Dashboard() {
 						when={!keyList.loading}
 						fallback={<p class="text-sm text-[var(--fg-muted)]">Loading...</p>}
 					>
+						{/* Onboarding for new users */}
+						<Show when={(keyList()?.keys?.length ?? 0) === 0 && !newKey()}>
+							<div class="mb-6 rounded-xl border border-dashed border-[var(--border)] p-6">
+								<p class="font-semibold text-[var(--fg)] mb-4">
+									👋 Get started in 3 steps
+								</p>
+								<ol class="flex flex-col gap-3">
+									<li class="flex items-start gap-3 text-sm">
+										<span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-bold">
+											1
+										</span>
+										<div>
+											<span class="font-medium text-[var(--fg)]">
+												Create your stier API key
+											</span>
+											<p class="text-[var(--fg-muted)]">
+												Click "New key" above to get your{' '}
+												<code class="text-xs bg-[var(--bg)] px-1 rounded">
+													sk-stier-…
+												</code>{' '}
+												key.
+											</p>
+										</div>
+									</li>
+									<li class="flex items-start gap-3 text-sm">
+										<span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--border)] text-[var(--fg-muted)] text-xs font-bold">
+											2
+										</span>
+										<div>
+											<a
+												href="/dashboard/providers"
+												class="font-medium text-[var(--primary)] hover:underline"
+											>
+												Add your provider keys →
+											</a>
+											<p class="text-[var(--fg-muted)]">
+												Paste in your OpenAI, Gemini, Groq, or other provider
+												keys.
+											</p>
+										</div>
+									</li>
+									<li class="flex items-start gap-3 text-sm">
+										<span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--border)] text-[var(--fg-muted)] text-xs font-bold">
+											3
+										</span>
+										<div>
+											<a
+												href="/playground"
+												class="font-medium text-[var(--primary)] hover:underline"
+											>
+												Try the playground →
+											</a>
+											<p class="text-[var(--fg-muted)]">
+												Test your setup instantly — no code needed.
+											</p>
+										</div>
+									</li>
+								</ol>
+							</div>
+						</Show>
+
 						<Show
 							when={(keyList()?.keys?.length ?? 0) > 0}
 							fallback={

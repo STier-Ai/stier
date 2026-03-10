@@ -114,6 +114,7 @@ export const usageLogs = sqliteTable(
 		promptTokens: integer('prompt_tokens').notNull().default(0),
 		completionTokens: integer('completion_tokens').notNull().default(0),
 		totalTokens: integer('total_tokens').notNull().default(0),
+		isFree: integer('is_free', {mode: 'boolean'}).notNull().default(false),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
 			.notNull()
 			.$defaultFn(() => new Date()),

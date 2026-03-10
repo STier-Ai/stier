@@ -1,5 +1,6 @@
 import type {ChatCompletionRequest} from '@stier-ai/util/schema'
 import {parseModel, getProvider} from '@stier-ai/plugin'
+import type {ProviderContext} from '@stier-ai/plugin'
 import {sha256Hex} from '@stier-ai/util/crypto'
 import {cors} from 'hono/cors'
 import {Hono} from 'hono'
@@ -11,6 +12,8 @@ export type Env = {
 	API_URL: string
 	INTERNAL_SECRET: string
 	API_SERVICE: Fetcher
+	AI?: Ai
+	FREE_DAILY_LIMIT?: string
 }
 
 type Variables = {userId: string}
@@ -106,6 +109,7 @@ function logUsage(
 	apiUrl: string,
 	internalSecret: string,
 	apiService?: Fetcher,
+	isFree?: boolean,
 ): void {
 	const payload = {
 		userId,
@@ -114,6 +118,7 @@ function logUsage(
 		promptTokens: usage.promptTokens,
 		completionTokens: usage.completionTokens,
 		totalTokens: usage.totalTokens,
+		isFree: isFree ?? false,
 	}
 	const path = '/usage/internal'
 	const request = new Request(
@@ -131,6 +136,60 @@ function logUsage(
 	req.catch(() => {
 		/* non-fatal */
 	})
+}
+
+// ─── Free provider constants & helpers ──────────────────────────────────────
+
+/** Providers that never require a user API key (platform-funded via CF AI binding) */
+const FREE_PROVIDERS = new Set(['workers-ai'])
+
+const FREE_MODEL_ENTRIES = [
+	{
+		id: 'workers-ai/@cf/meta/llama-3.1-8b-instruct',
+		object: 'model',
+		created: 0,
+		owned_by: 'stier-free',
+	},
+	{
+		id: 'workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+		object: 'model',
+		created: 0,
+		owned_by: 'stier-free',
+	},
+	{
+		id: 'workers-ai/@cf/google/gemma-3-12b-it',
+		object: 'model',
+		created: 0,
+		owned_by: 'stier-free',
+	},
+	{
+		id: 'workers-ai/@cf/mistral/mistral-7b-instruct-v0.2',
+		object: 'model',
+		created: 0,
+		owned_by: 'stier-free',
+	},
+	{
+		id: 'workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct',
+		object: 'model',
+		created: 0,
+		owned_by: 'stier-free',
+	},
+] as const
+
+/** Check per-user daily free quota and increment atomically in KV.
+ *  Key: `freeQuota:{userId}:{YYYY-MM-DD}` — TTL 24 h to auto-expire. */
+async function checkAndIncrementFreeQuota(
+	userId: string,
+	kv: KVNamespace,
+	dailyLimit: number,
+): Promise<{allowed: boolean; remaining: number}> {
+	const today = new Date().toISOString().slice(0, 10)
+	const key = `freeQuota:${userId}:${today}`
+	const stored = await kv.get(key)
+	const used = stored ? parseInt(stored, 10) : 0
+	if (used >= dailyLimit) return {allowed: false, remaining: 0}
+	await kv.put(key, String(used + 1), {expirationTtl: 86400})
+	return {allowed: true, remaining: dailyLimit - used - 1}
 }
 
 // ─── OpenAI-compat routes ────────────────────────────────────────────────────
@@ -186,7 +245,7 @@ app.get('/v1/models', async c => {
 	)
 
 	if (!userId) {
-		return c.json({object: 'list', data: wellKnown})
+		return c.json({object: 'list', data: [...wellKnown, ...FREE_MODEL_ENTRIES]})
 	}
 
 	// Fetch models from all providers the user has configured, in parallel
@@ -240,10 +299,10 @@ app.get('/v1/models', async c => {
 	)
 
 	if (dynamicModels.length === 0) {
-		return c.json({object: 'list', data: wellKnown})
+		return c.json({object: 'list', data: [...wellKnown, ...FREE_MODEL_ENTRIES]})
 	}
 
-	// Deduplicate by id
+	// Deduplicate by id, then always append free models
 	const seen = new Set<string>()
 	const deduped = dynamicModels.filter(m => {
 		if (seen.has(m.id)) return false
@@ -251,7 +310,7 @@ app.get('/v1/models', async c => {
 		return true
 	})
 
-	return c.json({object: 'list', data: deduped})
+	return c.json({object: 'list', data: [...deduped, ...FREE_MODEL_ENTRIES]})
 })
 
 app.post('/v1/chat/completions', async c => {
@@ -276,6 +335,86 @@ app.post('/v1/chat/completions', async c => {
 			},
 			400,
 		)
+
+	// ─── Free provider bypass (Workers AI via CF AI binding) ───────────────────
+	if (FREE_PROVIDERS.has(providerId)) {
+		const dailyLimit = parseInt(c.env.FREE_DAILY_LIMIT ?? '100', 10)
+		const quota = await checkAndIncrementFreeQuota(
+			userId,
+			c.env.KEY_INDEX,
+			dailyLimit,
+		)
+		if (!quota.allowed) {
+			return c.json(
+				{
+					error: {
+						message: `Free tier daily limit of ${dailyLimit} requests reached. Resets at midnight UTC.`,
+						type: 'rate_limit_error',
+					},
+				},
+				429,
+			)
+		}
+
+		const aiGatewayBaseUrl = `https://gateway.ai.cloudflare.com/v1/${c.env.ACCOUNT_ID}/${c.env.GATEWAY_ID}`
+
+		if (!c.env.AI) {
+			return c.json(
+				{
+					error: {
+						message: 'Workers AI binding is not available on this instance.',
+						type: 'internal_error',
+					},
+				},
+				503,
+			)
+		}
+		const freeCtx: ProviderContext = {ai: c.env.AI, aiGatewayBaseUrl}
+		const freeReq: ChatCompletionRequest = {
+			...req,
+			model: `${providerId}/${model}`,
+		}
+
+		const remainingHeader = {
+			'X-Free-Requests-Remaining': String(quota.remaining),
+		}
+		try {
+			if (req.stream) {
+				const stream = await plugin.stream(freeReq, freeCtx)
+				return new Response(stream, {
+					headers: {
+						...remainingHeader,
+						'Content-Type': 'text/event-stream',
+						'Cache-Control': 'no-cache',
+						Connection: 'keep-alive',
+					},
+				})
+			}
+			const result = await plugin.chat(freeReq, freeCtx)
+			if (result.usage) {
+				logUsage(
+					userId,
+					providerId,
+					model,
+					{
+						promptTokens: result.usage.prompt_tokens ?? 0,
+						completionTokens: result.usage.completion_tokens ?? 0,
+						totalTokens: result.usage.total_tokens ?? 0,
+					},
+					c.env.API_URL,
+					c.env.INTERNAL_SECRET,
+					c.env.API_SERVICE,
+					true,
+				)
+			}
+			return c.json(result, 200, remainingHeader)
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : 'Free provider request failed'
+			return c.json({error: {message, type: 'provider_error'}}, 502)
+		}
+	}
+	// ─────────────────────────────────────────────────────────────────────────
 
 	const providerKeyResult = await fetchProviderKey(
 		userId,

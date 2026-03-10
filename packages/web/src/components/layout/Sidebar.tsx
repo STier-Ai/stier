@@ -10,6 +10,7 @@ type NavItem = {href: string; label: string; exact?: boolean}
 
 const navItems: NavItem[] = [
 	{href: '/dashboard', label: '🏠 Overview', exact: true},
+	{href: '/dashboard/free-models', label: '🆓 Free Models'},
 	{href: '/dashboard/providers', label: '🔑 Providers'},
 	{href: '/dashboard/usage', label: '📊 Usage'},
 	{href: '/dashboard/support', label: '🎫 Support'},

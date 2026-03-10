@@ -4,7 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**stier-ai** is a free, unified LLM API Gateway. Users configure provider API keys (OpenAI, Gemini, Anthropic, OpenRouter, Workers AI) once and get a single `sk-stier-…` key pointing to one OpenAI-compatible endpoint. Everything runs on the Cloudflare edge.
+**stier-ai is a BYOK (Bring Your Own Key) API gateway** — like Cloudflare AI Gateway or Kilo.
+Users configure their own provider API keys (OpenAI, Gemini, Anthropic, Groq, Mistral, DeepSeek, xAI, OpenRouter, Workers AI) once and get a single `sk-stier-…` key pointing to one OpenAI-compatible endpoint. Everything runs on the Cloudflare edge.
+
+**Platform-funded free tier = Workers AI ONLY** — via the Cloudflare `AI` binding ($0 cost). stier does NOT fund any external API calls. No `OPENROUTER_FREE_KEY` or equivalent platform key exists.
 
 ## Commands
 
@@ -70,15 +73,15 @@ OpenAI · Gemini · Anthropic · OpenRouter · Workers AI
 
 ### Monorepo Packages
 
-| Package                  | Name                      | Role                                                                     |
-| ------------------------ | ------------------------- | ------------------------------------------------------------------------ |
-| `packages/api`           | `@stier-ai/api`           | Hono backend: auth, keys, providers, usage, OAuth, admin, tickets        |
-| `packages/stier-gateway` | `@stier-ai/stier-gateway` | OpenAI-compatible `/v1/*` LLM gateway                                    |
-| `packages/web`           | `@stier-ai/web`           | SolidJS SPA served as a static-asset Worker                              |
-| `packages/plugin`        | `@stier-ai/plugin`        | LLM provider strategy plugins (openai, gemini, anthropic, openrouter)    |
-| `packages/util`          | `@stier-ai/util`          | Shared crypto, Zod schemas, ID generation — used by all backend packages |
-| `packages/sdk/js`        | `@stier-ai/sdk`           | Auto-generated TypeScript client (do not hand-edit `src/gen/`)           |
-| `packages/script`        | `@stier-ai/script`        | Ops scripts: deploy, migrate, seed                                       |
+| Package                  | Name                      | Role                                                                                                            |
+| ------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/api`           | `@stier-ai/api`           | Hono backend: auth, keys, providers, usage, OAuth, admin, tickets                                               |
+| `packages/stier-gateway` | `@stier-ai/stier-gateway` | OpenAI-compatible `/v1/*` LLM gateway                                                                           |
+| `packages/web`           | `@stier-ai/web`           | SolidJS SPA served as a static-asset Worker                                                                     |
+| `packages/plugin`        | `@stier-ai/plugin`        | LLM provider strategy plugins (openai, gemini, anthropic, openrouter, groq, mistral, deepseek, xai, workers-ai) |
+| `packages/util`          | `@stier-ai/util`          | Shared crypto, Zod schemas, ID generation — used by all backend packages                                        |
+| `packages/sdk/js`        | `@stier-ai/sdk`           | Auto-generated TypeScript client (do not hand-edit `src/gen/`)                                                  |
+| `packages/script`        | `@stier-ai/script`        | Ops scripts: deploy, migrate, seed                                                                              |
 
 ### Key Data Flows
 
@@ -86,8 +89,9 @@ OpenAI · Gemini · Anthropic · OpenRouter · Workers AI
 
 1. Hash `sk-stier-*` bearer token with SHA-256
 2. `KV.get(hash)` → `userId` (KV namespace: `KEY_INDEX`)
-3. Fetch decrypted provider key from `api` via `X-Internal-Secret` header
-4. Route to provider plugin via `REGISTRY` map
+3. **Workers AI path**: if provider is `workers-ai` → skip key fetch, use `AI` binding directly (platform-funded, no BYOK)
+4. **BYOK path**: fetch decrypted provider key from `api` via `X-Internal-Secret` header
+5. Route to provider plugin via `REGISTRY` map
 
 **API key creation:**
 

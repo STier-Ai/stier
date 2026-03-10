@@ -27,6 +27,7 @@ export class AnthropicProvider implements LLMProvider {
 	private static readonly BASE_URL = 'https://api.anthropic.com'
 
 	async models(ctx: ProviderContext): Promise<ProviderModel[]> {
+		if (!ctx.apiKey) return AnthropicProvider.FALLBACK_MODELS
 		try {
 			const res = await fetch(`${AnthropicProvider.BASE_URL}/v1/models`, {
 				headers: {
@@ -60,6 +61,7 @@ export class AnthropicProvider implements LLMProvider {
 		req: ChatCompletionRequest,
 		ctx: ProviderContext,
 	): Promise<ChatCompletionResponse> {
+		if (!ctx.apiKey) throw new Error('Anthropic API key is required')
 		const {model: rawModel, messages, stream: _s, max_tokens, ...rest} = req
 		const model = rawModel.replace(/^anthropic\//, '')
 		const system = messages.find(m => m.role === 'system')
@@ -125,6 +127,7 @@ export class AnthropicProvider implements LLMProvider {
 		req: ChatCompletionRequest,
 		ctx: ProviderContext,
 	): Promise<ReadableStream<Uint8Array>> {
+		if (!ctx.apiKey) throw new Error('Anthropic API key is required')
 		const {
 			model: rawModel,
 			messages,
