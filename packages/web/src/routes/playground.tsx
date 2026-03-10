@@ -38,10 +38,11 @@ const CURATED_MODELS: Record<ProviderId, Array<{id: string; label: string}>> = {
 		{id: 'gpt-4.1-nano', label: 'GPT-4.1 Nano'},
 	],
 	gemini: [
-		{id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
+		{id: 'gemini-2.5-flash-preview-05-20', label: 'Gemini 2.5 Flash Preview'},
+		{id: 'gemini-2.5-pro-preview-06-05', label: 'Gemini 2.5 Pro Preview'},
 		{id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
+		{id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
 		{id: 'gemini-1.5-flash-8b', label: 'Gemini 1.5 Flash 8B'},
-		{id: 'gemini-3.0-flash-preview', label: 'Gemini 3.0 Flash Preview'},
 	],
 	anthropic: [
 		{id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
@@ -57,8 +58,11 @@ const CURATED_MODELS: Record<ProviderId, Array<{id: string; label: string}>> = {
 const FALLBACK_MODELS: ModelOption[] = [
 	{id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini'},
 	{id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 Mini'},
+	{
+		id: 'gemini/gemini-2.5-flash-preview-05-20',
+		label: 'Gemini 2.5 Flash Preview',
+	},
 	{id: 'gemini/gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
-	{id: 'gemini/gemini-3.0-flash-preview', label: 'Gemini 3.0 Flash Preview'},
 	{id: 'anthropic/claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
 	{id: 'openrouter/auto', label: 'OpenRouter Auto'},
 	{id: 'openrouter/minimax/minimax-m2.5', label: 'MiniMax M2.5'},

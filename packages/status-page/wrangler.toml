@@ -11,6 +11,19 @@ crons = ["* * * * *"]
 binding = "KV_STATUS_PAGE"
 id = "b85c312675d9440d8d47c855083caf1c"
 
+# Service bindings bypass error 1042 (Worker→workers.dev fetch is blocked by Cloudflare)
+[[services]]
+binding = "API_SERVICE"
+service = "api"
+
+[[services]]
+binding = "GATEWAY_SERVICE"
+service = "stier-gateway"
+
+[[services]]
+binding = "WEB_SERVICE"
+service = "web"
+
 [observability]
 enabled = true
 head_sampling_rate = 1

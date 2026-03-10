@@ -133,7 +133,7 @@ providersRouter.get('/internal/:userId/:provider', async c => {
 	if (!encryptionKey)
 		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
 
-	const db = getDb(c.env.DB)
+	const db = getDb(c.env.DB.withSession('first-primary'))
 	const row = await db
 		.select()
 		.from(schema.providerKeys)

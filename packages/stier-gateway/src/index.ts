@@ -179,7 +179,13 @@ app.get('/v1/models', async c => {
 			owned_by: 'google',
 		},
 		{
-			id: 'gemini/gemini-3.0-flash-preview',
+			id: 'gemini/gemini-2.5-flash-preview-05-20',
+			object: 'model',
+			created: 0,
+			owned_by: 'google',
+		},
+		{
+			id: 'gemini/gemini-2.5-pro-preview-06-05',
 			object: 'model',
 			created: 0,
 			owned_by: 'google',

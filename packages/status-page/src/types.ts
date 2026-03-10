@@ -24,6 +24,8 @@ export interface MonitorConfig {
 	expectStatus?: number
 	followRedirect?: boolean
 	linkable?: boolean
+	/** Name of the service binding in Env to use instead of global fetch() */
+	serviceBinding?: keyof Env
 }
 
 export interface StatusConfig {
@@ -74,6 +76,10 @@ export interface StatusApiResponse {
 
 export interface Env {
 	KV_STATUS_PAGE: KVNamespace
+	// Service bindings for same-account Worker health checks (avoids error 1042)
+	API_SERVICE: Fetcher
+	GATEWAY_SERVICE: Fetcher
+	WEB_SERVICE: Fetcher
 	SECRET_SLACK_WEBHOOK_URL?: string
 	SECRET_DISCORD_WEBHOOK_URL?: string
 	SECRET_TELEGRAM_API_TOKEN?: string

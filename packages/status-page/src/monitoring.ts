@@ -393,7 +393,14 @@ export async function processCronTrigger(
 		let operational = false
 
 		try {
-			const response = await fetch(monitor.url, requestInit)
+			// Use service binding for same-account workers to avoid error 1042
+			// (Cloudflare blocks Worker→workers.dev HTTP fetch with error code 1042)
+			const fetcher =
+				monitor.serviceBinding != null ? env[monitor.serviceBinding] : null
+			const response =
+				fetcher instanceof Object && 'fetch' in fetcher
+					? await (fetcher as Fetcher).fetch(monitor.url, requestInit)
+					: await fetch(monitor.url, requestInit)
 			status = response.status
 			statusText = response.statusText
 			operational = response.status === expectedStatus

@@ -76,9 +76,14 @@ export class GeminiProvider implements LLMProvider {
 			contextWindow: 1_048_576,
 		},
 		{
-			id: 'gemini-3.0-flash-preview',
-			name: 'Gemini 3.0 Flash Preview',
+			id: 'gemini-2.5-flash-preview-05-20',
+			name: 'Gemini 2.5 Flash Preview',
 			contextWindow: 1_048_576,
+		},
+		{
+			id: 'gemini-2.5-pro-preview-06-05',
+			name: 'Gemini 2.5 Pro Preview',
+			contextWindow: 2_097_152,
 		},
 		{id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', contextWindow: 2_097_152},
 		{

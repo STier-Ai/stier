@@ -1,5 +1,5 @@
+import {createResource, createSignal, ErrorBoundary, For, Show} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
-import {createResource, createSignal, For, Show} from 'solid-js'
 import {tickets, type TicketSummary} from '~/lib/api'
 
 export default function SupportPage() {
@@ -135,32 +135,44 @@ export default function SupportPage() {
 							<h2 class="font-semibold text-[var(--fg)]">My Tickets</h2>
 						</div>
 						<div class="max-h-72 overflow-y-auto">
-							<For each={(list()?.tickets ?? []) as TicketSummary[]}>
-								{ticket => (
-									<button
-										class="w-full text-left px-4 py-3 border-b border-[var(--border)] hover:bg-[var(--bg)] transition-colors"
-										onClick={() => setSelectedTicketId(ticket.id)}
-									>
-										<div class="flex items-center justify-between">
-											<p class="font-medium text-[var(--fg)]">
-												{ticket.subject}
-											</p>
-											<span class="text-xs text-[var(--fg-muted)] uppercase">
-												{ticket.status}
-											</span>
-										</div>
-										<p class="text-xs text-[var(--fg-muted)] mt-1">
-											{ticket.category} ·{' '}
-											{new Date(ticket.updatedAt).toLocaleString()}
-										</p>
-									</button>
+							<ErrorBoundary
+								fallback={err => (
+									<p class="px-4 py-6 text-sm text-red-500">
+										{err instanceof Error
+											? err.message
+											: 'Failed to load tickets.'}
+									</p>
 								)}
-							</For>
-							<Show when={(list()?.tickets.length ?? 0) === 0}>
-								<p class="px-4 py-6 text-sm text-[var(--fg-muted)]">
-									No tickets yet.
-								</p>
-							</Show>
+							>
+								<For each={(list()?.tickets ?? []) as TicketSummary[]}>
+									{ticket => (
+										<button
+											class="w-full text-left px-4 py-3 border-b border-[var(--border)] hover:bg-[var(--bg)] transition-colors"
+											onClick={() => setSelectedTicketId(ticket.id)}
+										>
+											<div class="flex items-center justify-between">
+												<p class="font-medium text-[var(--fg)]">
+													{ticket.subject}
+												</p>
+												<span class="text-xs text-[var(--fg-muted)] uppercase">
+													{ticket.status}
+												</span>
+											</div>
+											<p class="text-xs text-[var(--fg-muted)] mt-1">
+												{ticket.category} ·{' '}
+												{new Date(ticket.updatedAt).toLocaleString()}
+											</p>
+										</button>
+									)}
+								</For>
+								<Show
+									when={!list.loading && (list()?.tickets.length ?? 0) === 0}
+								>
+									<p class="px-4 py-6 text-sm text-[var(--fg-muted)]">
+										No tickets yet.
+									</p>
+								</Show>
+							</ErrorBoundary>
 						</div>
 					</div>
 
@@ -168,59 +180,80 @@ export default function SupportPage() {
 						<div class="px-4 py-3 border-b border-[var(--border)]">
 							<h2 class="font-semibold text-[var(--fg)]">Conversation</h2>
 						</div>
-						<Show when={detail()}>
-							{data => (
-								<div class="p-4 space-y-4">
-									<div>
-										<p class="font-medium text-[var(--fg)]">
-											{data().ticket.subject}
-										</p>
-										<p class="text-xs text-[var(--fg-muted)] mt-1">
-											Status: {data().ticket.status}
-										</p>
-									</div>
-									<div class="space-y-2 max-h-72 overflow-y-auto">
-										<For each={data().replies}>
-											{reply => (
-												<div class="rounded-lg border border-[var(--border)] p-3">
-													<p class="text-xs text-[var(--fg-muted)]">
-														{reply.authorRole} ·{' '}
-														{new Date(reply.createdAt).toLocaleString()}
-													</p>
-													<p class="text-sm text-[var(--fg)] mt-1 whitespace-pre-wrap">
-														{reply.message}
-													</p>
-												</div>
-											)}
-										</For>
-									</div>
-									<Show when={data().ticket.status !== 'closed'}>
-										<div class="space-y-2">
-											<textarea
-												class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm min-h-24"
-												placeholder="Write a reply"
-												value={replyMessage()}
-												onInput={event =>
-													setReplyMessage(event.currentTarget.value)
-												}
-											/>
-											<button
-												class="rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] px-3 py-2 text-sm font-medium"
-												onClick={() => void submitReply()}
-												disabled={busy()}
-											>
-												Send Reply
-											</button>
-										</div>
-									</Show>
-								</div>
+						<ErrorBoundary
+							fallback={err => (
+								<p class="px-4 py-6 text-sm text-red-500">
+									{err instanceof Error
+										? err.message
+										: 'Failed to load thread.'}
+								</p>
 							)}
-						</Show>
-						<Show when={!detail()}>
-							<p class="px-4 py-6 text-sm text-[var(--fg-muted)]">
-								Select a ticket to view the thread.
-							</p>
-						</Show>
+						>
+							<Show
+								when={!detail.loading}
+								fallback={
+									<p class="px-4 py-6 text-sm text-[var(--fg-muted)]">
+										Loading…
+									</p>
+								}
+							>
+								<Show
+									when={detail()}
+									fallback={
+										<p class="px-4 py-6 text-sm text-[var(--fg-muted)]">
+											Select a ticket to view the thread.
+										</p>
+									}
+								>
+									{data => (
+										<div class="p-4 space-y-4">
+											<div>
+												<p class="font-medium text-[var(--fg)]">
+													{data().ticket.subject}
+												</p>
+												<p class="text-xs text-[var(--fg-muted)] mt-1">
+													Status: {data().ticket.status}
+												</p>
+											</div>
+											<div class="space-y-2 max-h-72 overflow-y-auto">
+												<For each={data().replies}>
+													{reply => (
+														<div class="rounded-lg border border-[var(--border)] p-3">
+															<p class="text-xs text-[var(--fg-muted)]">
+																{reply.authorRole} ·{' '}
+																{new Date(reply.createdAt).toLocaleString()}
+															</p>
+															<p class="text-sm text-[var(--fg)] mt-1 whitespace-pre-wrap">
+																{reply.message}
+															</p>
+														</div>
+													)}
+												</For>
+											</div>
+											<Show when={data().ticket.status !== 'closed'}>
+												<div class="space-y-2">
+													<textarea
+														class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm min-h-24"
+														placeholder="Write a reply"
+														value={replyMessage()}
+														onInput={event =>
+															setReplyMessage(event.currentTarget.value)
+														}
+													/>
+													<button
+														class="rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] px-3 py-2 text-sm font-medium"
+														onClick={() => void submitReply()}
+														disabled={busy()}
+													>
+														Send Reply
+													</button>
+												</div>
+											</Show>
+										</div>
+									)}
+								</Show>
+							</Show>
+						</ErrorBoundary>
 					</div>
 				</section>
 			</div>

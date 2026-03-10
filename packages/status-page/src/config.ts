@@ -27,6 +27,7 @@ export const statusConfig: StatusConfig = {
 			expectStatus: 200,
 			followRedirect: false,
 			linkable: true,
+			serviceBinding: 'API_SERVICE',
 		},
 		{
 			id: 'web-stier-ai',
@@ -37,6 +38,7 @@ export const statusConfig: StatusConfig = {
 			expectStatus: 200,
 			followRedirect: false,
 			linkable: true,
+			serviceBinding: 'WEB_SERVICE',
 		},
 		{
 			id: 'stier-gateway',
@@ -47,6 +49,7 @@ export const statusConfig: StatusConfig = {
 			expectStatus: 200,
 			followRedirect: false,
 			linkable: true,
+			serviceBinding: 'GATEWAY_SERVICE',
 		},
 	],
 }

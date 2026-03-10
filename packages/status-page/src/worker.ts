@@ -21,18 +21,32 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 async function handleStatusRequest(env: Env): Promise<Response> {
-	const state = (await getKVMonitors(env)) ?? createEmptyState()
-	const payload: StatusApiResponse = {
-		config: statusConfig,
-		state,
+	try {
+		const state = (await getKVMonitors(env)) ?? createEmptyState()
+		const payload: StatusApiResponse = {
+			config: statusConfig,
+			state,
+		}
+		return new Response(JSON.stringify(payload), {
+			headers: {
+				'content-type': 'application/json; charset=utf-8',
+				'cache-control': 'public, max-age=30',
+				'access-control-allow-origin': '*',
+			},
+		})
+	} catch {
+		const fallback: StatusApiResponse = {
+			config: statusConfig,
+			state: createEmptyState(),
+		}
+		return new Response(JSON.stringify(fallback), {
+			headers: {
+				'content-type': 'application/json; charset=utf-8',
+				'cache-control': 'no-store',
+				'access-control-allow-origin': '*',
+			},
+		})
 	}
-	return new Response(JSON.stringify(payload), {
-		headers: {
-			'content-type': 'application/json; charset=utf-8',
-			'cache-control': 'public, max-age=30',
-			'access-control-allow-origin': '*',
-		},
-	})
 }
 
 async function handlePageRequest(env: Env): Promise<Response> {
