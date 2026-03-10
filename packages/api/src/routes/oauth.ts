@@ -134,6 +134,7 @@ oauthRouter.get('/callback', async c => {
 			totpSecret: null,
 			totpEnabled: false,
 			referralCode: null,
+			emailNotifications: false,
 			role: 'user',
 			createdAt: new Date(),
 			updatedAt: new Date(),

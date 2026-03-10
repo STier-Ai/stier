@@ -30,6 +30,7 @@ export type Env = {
 	WEB_URL: string
 	// PayPal.me payment link (e.g. "https://paypal.me/yourusername")
 	PAYPAL_ME: string
+	RESEND_API_KEY: string
 }
 
 export type Variables = {

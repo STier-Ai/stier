@@ -18,6 +18,76 @@ import {Input} from '~/components/ui/Input'
 
 // ─── Subscription card ────────────────────────────────────────────────────────
 
+function NotificationsCard(props: {user: UserProfile; onUpdate: () => void}) {
+	const [loading, setLoading] = createSignal(false)
+	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
+		null,
+	)
+	const [enabled, setEnabled] = createSignal(props.user.emailNotifications)
+
+	async function handleToggle(val: boolean) {
+		setLoading(true)
+		setMsg(null)
+		try {
+			await profile.updateNotifications(val)
+			setEnabled(val)
+			props.onUpdate()
+			setMsg({
+				type: 'ok',
+				text: val
+					? 'Email notifications enabled.'
+					: 'Email notifications disabled.',
+			})
+		} catch (e) {
+			setMsg({
+				type: 'err',
+				text: e instanceof Error ? e.message : 'Update failed',
+			})
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	return (
+		<Card>
+			<CardHeader
+				title="Email notifications"
+				description="Receive newsletter and product updates to your email."
+			/>
+			<div class="mt-4 flex items-center justify-between">
+				<div>
+					<p class="text-sm text-[var(--fg)]">
+						{enabled() ? 'Subscribed to emails' : 'Not subscribed'}
+					</p>
+					<p class="text-xs text-[var(--fg-muted)] mt-0.5">
+						{props.user.email}
+					</p>
+				</div>
+				<button
+					type="button"
+					disabled={loading()}
+					onClick={() => handleToggle(!enabled())}
+					class={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${enabled() ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`}
+					aria-checked={enabled()}
+					role="switch"
+				>
+					<span
+						class={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled() ? 'translate-x-6' : 'translate-x-1'}`}
+					/>
+				</button>
+			</div>
+			<Show when={msg()}>
+				{m => (
+					<p
+						class={`mt-2 text-xs ${m().type === 'ok' ? 'text-green-500' : 'text-red-500'}`}
+					>
+						{m().text}
+					</p>
+				)}
+			</Show>
+		</Card>
+	)
+}
 function SubscriptionCard() {
 	const [data, {refetch}] = createResource(() => subscriptions.get())
 	const [loading, setLoading] = createSignal(false)
@@ -727,6 +797,7 @@ export default function ProfilePage() {
 							<Show when={tab() === 'account'}>
 								<AccountCard user={u()} />
 								<EmailCard user={u()} onUpdate={() => refetch()} />
+								<NotificationsCard user={u()} onUpdate={() => refetch()} />
 							</Show>
 							<Show when={tab() === 'security'}>
 								<PasswordCard

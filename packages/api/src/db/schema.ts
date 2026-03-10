@@ -22,6 +22,9 @@ export const users = sqliteTable(
 			.default(false),
 		referralCode: text('referral_code').unique(),
 		role: text('role').notNull().default('user'),
+		emailNotifications: integer('email_notifications', {mode: 'boolean'})
+			.notNull()
+			.default(false),
 		createdAt: integer('created_at', {mode: 'timestamp_ms'})
 			.notNull()
 			.$defaultFn(() => new Date()),

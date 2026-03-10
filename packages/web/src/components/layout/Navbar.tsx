@@ -1,6 +1,7 @@
+import {createSignal, onMount, Show} from 'solid-js'
+import {isAuthenticated, auth} from '~/lib/api'
 import {toggleTheme, theme} from '~/lib/theme'
 import {Button} from '~/components/ui/Button'
-import {createSignal, Show} from 'solid-js'
 
 function MenuIcon() {
 	return (
@@ -30,6 +31,26 @@ function CloseIcon() {
 
 export function Navbar() {
 	const [menuOpen, setMenuOpen] = createSignal(false)
+	const [loggedIn, setLoggedIn] = createSignal(false)
+
+	onMount(() => {
+		setLoggedIn(isAuthenticated())
+		const onStorage = (e: StorageEvent) => {
+			if (e.key === 'stier:token') setLoggedIn(!!e.newValue)
+		}
+		window.addEventListener('storage', onStorage)
+		return () => window.removeEventListener('storage', onStorage)
+	})
+
+	async function handleSignOut() {
+		try {
+			await auth.logout()
+		} catch {
+			// ignore errors on logout
+		}
+		setLoggedIn(false)
+		window.location.href = '/'
+	}
 
 	return (
 		<header class="border-b border-[var(--border)] bg-[var(--bg-card)]/80 backdrop-blur-sm sticky top-0 z-50">
@@ -75,14 +96,30 @@ export function Navbar() {
 
 					{/* Desktop auth buttons */}
 					<div class="hidden md:flex items-center gap-2">
-						<a href="/auth/login">
-							<Button variant="outline" size="sm">
-								Sign in
+						<Show
+							when={loggedIn()}
+							fallback={
+								<>
+									<a href="/auth/login">
+										<Button variant="outline" size="sm">
+											Sign in
+										</Button>
+									</a>
+									<a href="/auth/register">
+										<Button size="sm">Get started</Button>
+									</a>
+								</>
+							}
+						>
+							<a href="/dashboard">
+								<Button variant="outline" size="sm">
+									Dashboard
+								</Button>
+							</a>
+							<Button size="sm" variant="ghost" onClick={handleSignOut}>
+								Sign out
 							</Button>
-						</a>
-						<a href="/auth/register">
-							<Button size="sm">Get started</Button>
-						</a>
+						</Show>
 					</div>
 
 					{/* Mobile hamburger */}
@@ -138,16 +175,40 @@ export function Navbar() {
 						Support
 					</a>
 					<div class="mt-1 pt-2 border-t border-[var(--border)] flex flex-col gap-2">
-						<a href="/auth/login" onClick={() => setMenuOpen(false)}>
-							<Button variant="outline" size="sm" class="w-full">
-								Sign in
+						<Show
+							when={loggedIn()}
+							fallback={
+								<>
+									<a href="/auth/login" onClick={() => setMenuOpen(false)}>
+										<Button variant="outline" size="sm" class="w-full">
+											Sign in
+										</Button>
+									</a>
+									<a href="/auth/register" onClick={() => setMenuOpen(false)}>
+										<Button size="sm" class="w-full">
+											Get started free
+										</Button>
+									</a>
+								</>
+							}
+						>
+							<a href="/dashboard" onClick={() => setMenuOpen(false)}>
+								<Button variant="outline" size="sm" class="w-full">
+									Dashboard
+								</Button>
+							</a>
+							<Button
+								size="sm"
+								variant="ghost"
+								class="w-full"
+								onClick={() => {
+									setMenuOpen(false)
+									handleSignOut()
+								}}
+							>
+								Sign out
 							</Button>
-						</a>
-						<a href="/auth/register" onClick={() => setMenuOpen(false)}>
-							<Button size="sm" class="w-full">
-								Get started free
-							</Button>
-						</a>
+						</Show>
 					</div>
 				</nav>
 			</Show>

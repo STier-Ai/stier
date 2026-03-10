@@ -2,6 +2,8 @@ const API_BASE =
 	import.meta.env.VITE_API_URL ?? 'https://api.stier-ai.workers.dev'
 
 // ─── Token management (localStorage) ────────────────────────────
+import {createSignal} from 'solid-js'
+
 const TOKEN_KEY = 'stier:token'
 
 export function getToken(): string | null {
@@ -9,13 +11,26 @@ export function getToken(): string | null {
 	return window.localStorage?.getItem(TOKEN_KEY) ?? null
 }
 
+// Reactive auth state — updates when user logs in or out
+const [authState, _setAuthState] = createSignal(
+	typeof window !== 'undefined'
+		? !!window.localStorage?.getItem(TOKEN_KEY)
+		: false,
+)
+export {authState}
+
 export function setToken(token: string): void {
-	if (typeof window !== 'undefined')
+	if (typeof window !== 'undefined') {
 		window.localStorage?.setItem(TOKEN_KEY, token)
+		_setAuthState(true)
+	}
 }
 
 export function clearToken(): void {
-	if (typeof window !== 'undefined') window.localStorage?.removeItem(TOKEN_KEY)
+	if (typeof window !== 'undefined') {
+		window.localStorage?.removeItem(TOKEN_KEY)
+		_setAuthState(false)
+	}
 }
 
 export function isAuthenticated(): boolean {
@@ -183,6 +198,7 @@ export type UserProfile = {
 	hasPassword: boolean
 	role: string
 	createdAt: string
+	emailNotifications: boolean
 }
 export const profile = {
 	get: () => req<{user: UserProfile}>('/profile'),
@@ -195,6 +211,11 @@ export const profile = {
 		req('/profile/2fa/enable', {method: 'POST', body: JSON.stringify({code})}),
 	disable2fa: (code: string) =>
 		req('/profile/2fa/disable', {method: 'POST', body: JSON.stringify({code})}),
+	updateNotifications: (emailNotifications: boolean) =>
+		req('/profile/notifications', {
+			method: 'PATCH',
+			body: JSON.stringify({emailNotifications}),
+		}),
 }
 
 // ---------- Admin types ----------
@@ -325,6 +346,11 @@ export const admin = {
 		const q = qs.toString()
 		return req<AdminLogsResponse>(`/admin/logs${q ? '?' + q : ''}`)
 	},
+	sendNewsletter: (subject: string, body: string) =>
+		req<{sent: number; failed: number; total: number}>('/admin/newsletter', {
+			method: 'POST',
+			body: JSON.stringify({subject, body}),
+		}),
 }
 
 // ─── Subscriptions ───────────────────────────────────────────────

@@ -5,6 +5,7 @@ const items = [
 	{href: '/dashboard/admin/users', label: 'Users'},
 	{href: '/dashboard/admin/logs', label: 'Logs'},
 	{href: '/dashboard/admin/tickets', label: 'Tickets'},
+	{href: '/dashboard/admin/newsletter', label: 'Newsletter'},
 ]
 
 export function AdminSubnav() {

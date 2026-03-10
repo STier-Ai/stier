@@ -1,5 +1,12 @@
+import {
+	createMemo,
+	createResource,
+	ErrorBoundary,
+	For,
+	Show,
+	Suspense,
+} from 'solid-js'
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
-import {createMemo, createResource, For, Show} from 'solid-js'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {usage} from '~/lib/api'
 
@@ -60,24 +67,8 @@ function formatCtx(tokens: number) {
 	return `${tokens} ctx`
 }
 
-export default function FreeModels() {
+function QuotaCard() {
 	const [freeUsage] = createResource(() => usage.free())
-	const markdownDoc = createMemo(() => {
-		const models = FREE_MODELS.map(
-			m => `- **${m.name}** (${m.provider}) — \`${m.id}\``,
-		).join('\n')
-
-		return `# S-Tier Free Models\n\nPlatform-provided free routing is powered by Cloudflare Workers AI. Use your S-Tier key with any OpenAI-compatible client.\n\n## Base URL\nhttps://stier-gateway.stier-ai.workers.dev/v1\n\n## How to call\n\`\`\`python\nfrom openai import OpenAI\nclient = OpenAI(\n    base_url="https://stier-gateway.stier-ai.workers.dev/v1",\n    api_key="sk-stier-...",\n)\nresp = client.chat.completions.create(\n    model="${FREE_MODELS[0]?.id ?? ''}",\n    messages=[{\"role\": \"user\", \"content\": \"Hello!\"}],\n)\nprint(resp.choices[0].message.content)\n\`\`\`\n\n## Models\n${models}\n\nDaily free quota resets automatically; see the dashboard for remaining requests.`
-	})
-
-	const copyMarkdown = async () => {
-		if (typeof navigator === 'undefined' || !navigator.clipboard) return
-		try {
-			await navigator.clipboard.writeText(markdownDoc())
-		} catch (err) {
-			console.error(err)
-		}
-	}
 
 	const usedPct = () => {
 		const u = freeUsage()
@@ -93,6 +84,78 @@ export default function FreeModels() {
 		const m = Math.floor((ms % 3_600_000) / 60_000)
 		if (h > 0) return `Resets in ${h}h ${m}m`
 		return `Resets in ${m}m`
+	}
+
+	return (
+		<Card class="mb-8">
+			<div class="flex items-start justify-between gap-4 mb-3">
+				<div>
+					<p class="text-sm font-medium text-[var(--fg)]">Daily quota</p>
+					<p class="text-xs text-[var(--fg-muted)] mt-0.5">
+						Shared across all Workers AI models
+					</p>
+				</div>
+				<Show when={freeUsage()}>
+					<span class="text-xs text-[var(--fg-muted)]">{resetsIn()}</span>
+				</Show>
+			</div>
+
+			<ErrorBoundary
+				fallback={
+					<p class="text-xs text-[var(--fg-muted)]">
+						Quota information unavailable
+					</p>
+				}
+			>
+				<Suspense
+					fallback={
+						<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
+					}
+				>
+					<Show
+						when={!freeUsage.loading}
+						fallback={
+							<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
+						}
+					>
+						<div class="h-3 bg-[var(--bg)] rounded-full overflow-hidden">
+							<div
+								class="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
+								style={{width: `${usedPct()}%`}}
+							/>
+						</div>
+						<div class="flex justify-between mt-2 text-xs text-[var(--fg-muted)]">
+							<span>
+								{freeUsage()?.used ?? 0} / {freeUsage()?.limit ?? 100} requests
+								used
+							</span>
+							<span>
+								{(freeUsage()?.limit ?? 100) - (freeUsage()?.used ?? 0)}{' '}
+								remaining
+							</span>
+						</div>
+					</Show>
+				</Suspense>
+			</ErrorBoundary>
+		</Card>
+	)
+}
+
+export default function FreeModels() {
+	const markdownDoc = createMemo(() => {
+		const models = FREE_MODELS.map(
+			m => `- **${m.name}** (${m.provider}) — \`${m.id}\``,
+		).join('\n')
+		return `# S-Tier Free Models\n\nPlatform-provided free routing is powered by Cloudflare Workers AI.\n\n## Base URL\nhttps://stier-gateway.stier-ai.workers.dev/v1\n\n## How to call\n\`\`\`python\nfrom openai import OpenAI\nclient = OpenAI(\n    base_url="https://stier-gateway.stier-ai.workers.dev/v1",\n    api_key="sk-stier-...",\n)\nresp = client.chat.completions.create(\n    model="${FREE_MODELS[0]?.id ?? ''}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(resp.choices[0].message.content)\n\`\`\`\n\n## Models\n${models}\n\nDaily free quota resets automatically.`
+	})
+
+	const copyMarkdown = async () => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard) return
+		try {
+			await navigator.clipboard.writeText(markdownDoc())
+		} catch (err) {
+			console.error(err)
+		}
 	}
 
 	return (
@@ -117,45 +180,12 @@ export default function FreeModels() {
 					</button>
 				</div>
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
-					Bring-your-own keys unlock Kivest and OpenCode; this page covers the
+					Bring-your-own keys unlock full model access; this page covers the
 					platform free tier only.
 				</p>
 
-				{/* Quota card */}
-				<Card class="mb-8">
-					<div class="flex items-start justify-between gap-4 mb-3">
-						<div>
-							<p class="text-sm font-medium text-[var(--fg)]">Daily quota</p>
-							<p class="text-xs text-[var(--fg-muted)] mt-0.5">
-								Shared across all Workers AI models
-							</p>
-						</div>
-						<Show when={freeUsage()}>
-							<span class="text-xs text-[var(--fg-muted)]">{resetsIn()}</span>
-						</Show>
-					</div>
-
-					<Show
-						when={!freeUsage.loading}
-						fallback={
-							<div class="h-3 bg-[var(--bg)] rounded-full animate-pulse" />
-						}
-					>
-						<div class="h-3 bg-[var(--bg)] rounded-full overflow-hidden">
-							<div
-								class="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
-								style={{width: `${usedPct()}%`}}
-							/>
-						</div>
-						<div class="flex justify-between mt-2 text-xs text-[var(--fg-muted)]">
-							<span>
-								{freeUsage()?.used ?? 0} / {freeUsage()?.limit ?? 100} requests
-								used
-							</span>
-							<span>{100 - (freeUsage()?.used ?? 0)} remaining</span>
-						</div>
-					</Show>
-				</Card>
+				{/* Quota card — isolated in its own component with ErrorBoundary */}
+				<QuotaCard />
 
 				{/* How to use */}
 				<Card class="mb-8">
@@ -195,7 +225,7 @@ response = client.chat.completions.create(
 					</div>
 				</Card>
 
-				{/* Model grid */}
+				{/* Model grid — static, always renders */}
 				<h2 class="text-lg font-semibold text-[var(--fg)] mb-4">
 					Available models ({FREE_MODELS.length})
 				</h2>

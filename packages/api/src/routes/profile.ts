@@ -27,6 +27,7 @@ profileRouter.get('/', async c => {
 			totpEnabled: schema.users.totpEnabled,
 			verified: schema.users.verified,
 			role: schema.users.role,
+			emailNotifications: schema.users.emailNotifications,
 			createdAt: schema.users.createdAt,
 		})
 		.from(schema.users)
@@ -167,4 +168,23 @@ profileRouter.post('/2fa/disable', async c => {
 		.set({totpSecret: null, totpEnabled: false, updatedAt: new Date()})
 		.where(eq(schema.users.id, userId))
 	return c.json({message: '2FA disabled successfully'})
+})
+
+/** PATCH /profile/notifications - toggle email notification preference */
+profileRouter.patch('/notifications', async c => {
+	const {sub: userId} = c.get('jwtPayload')
+	const body = await c.req.json().catch(() => null)
+	if (
+		typeof (body as {emailNotifications?: unknown})?.emailNotifications !==
+		'boolean'
+	)
+		return c.json({error: 'emailNotifications must be a boolean'}, 400)
+	const emailNotifications = (body as {emailNotifications: boolean})
+		.emailNotifications
+	const db = getDb(c.env.DB)
+	await db
+		.update(schema.users)
+		.set({emailNotifications})
+		.where(eq(schema.users.id, userId))
+	return c.json({ok: true, emailNotifications})
 })
