@@ -5,7 +5,7 @@ import {createClient} from './gen/client/client.gen.js'
 import {type Config} from './gen/client/types.gen.js'
 export {type Config as StierClientConfig, StierClient}
 
-export function createStierClient(config?: Config & {directory?: string}) {
+export function createStierClient(config?: Config) {
 	if (!config?.fetch) {
 		const customFetch: any = (req: any) => {
 			// @ts-ignore
@@ -15,13 +15,6 @@ export function createStierClient(config?: Config & {directory?: string}) {
 		config = {
 			...config,
 			fetch: customFetch,
-		}
-	}
-
-	if (config?.directory) {
-		config.headers = {
-			...config.headers,
-			'x-opencode-directory': encodeURIComponent(config.directory),
 		}
 	}
 

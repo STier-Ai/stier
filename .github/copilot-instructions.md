@@ -44,7 +44,7 @@ STIER-AI is a Cloudflare-first monorepo with three request-facing workers and sh
 3. **Gateway worker (`packages/stier-gateway`)**  
    OpenAI-compatible `/v1/*` surface authenticates `sk-stier-*` keys via KV hash lookup. For `workers-ai/*` models: uses `AI` binding directly (platform-funded, no user key needed). For all other providers (BYOK): fetches decrypted user key from API internal endpoints, then dispatches to provider plugins through Cloudflare AI Gateway.
 4. **Provider plugin layer (`packages/plugin`)**  
-   Each provider implements a shared `LLMProvider` interface (`chat`, `stream`, `models`). `parseModel()` splits `provider/model` and routes requests. Supported BYOK providers: openai, gemini, anthropic, openrouter, groq, mistral, deepseek, xai, cohere, perplexity, together, fireworks, azure-openai.
+   Each provider implements a shared `LLMProvider` interface (`chat`, `stream`, `models`). `parseModel()` splits `provider/model` and routes requests. Supported BYOK providers: openai, gemini, anthropic, openrouter, groq, mistral, deepseek, xai, cohere, perplexity, together, fireworks, azure-openai, **kivest** (ai.ezif.in), **opencode** (api.opencode.ai/zen).
 5. **Shared contracts/utilities (`packages/util`)**  
    Zod schemas, crypto helpers (key generation/hash/encryption), response helpers, and ID generation are reused across API/gateway/plugins.
 

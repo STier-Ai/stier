@@ -68,20 +68,20 @@ stier-gateway.workers.dev  (packages/stier-gateway) Hono · KV — OpenAI-compat
         │
 Cloudflare AI Gateway                               Caching · Rate-limiting · Observability
         │
-OpenAI · Gemini · Anthropic · OpenRouter · Workers AI
+OpenAI · Gemini · Anthropic · OpenRouter · Workers AI · Kivest · OpenCode
 ```
 
 ### Monorepo Packages
 
-| Package                  | Name                      | Role                                                                                                            |
-| ------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `packages/api`           | `@stier-ai/api`           | Hono backend: auth, keys, providers, usage, OAuth, admin, tickets                                               |
-| `packages/stier-gateway` | `@stier-ai/stier-gateway` | OpenAI-compatible `/v1/*` LLM gateway                                                                           |
-| `packages/web`           | `@stier-ai/web`           | SolidJS SPA served as a static-asset Worker                                                                     |
-| `packages/plugin`        | `@stier-ai/plugin`        | LLM provider strategy plugins (openai, gemini, anthropic, openrouter, groq, mistral, deepseek, xai, workers-ai) |
-| `packages/util`          | `@stier-ai/util`          | Shared crypto, Zod schemas, ID generation — used by all backend packages                                        |
-| `packages/sdk/js`        | `@stier-ai/sdk`           | Auto-generated TypeScript client (do not hand-edit `src/gen/`)                                                  |
-| `packages/script`        | `@stier-ai/script`        | Ops scripts: deploy, migrate, seed                                                                              |
+| Package                  | Name                      | Role                                                                                                                              |
+| ------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/api`           | `@stier-ai/api`           | Hono backend: auth, keys, providers, usage, OAuth, admin, tickets                                                                 |
+| `packages/stier-gateway` | `@stier-ai/stier-gateway` | OpenAI-compatible `/v1/*` LLM gateway                                                                                             |
+| `packages/web`           | `@stier-ai/web`           | SolidJS SPA served as a static-asset Worker                                                                                       |
+| `packages/plugin`        | `@stier-ai/plugin`        | LLM provider strategy plugins (openai, gemini, anthropic, openrouter, groq, mistral, deepseek, xai, workers-ai, kivest, opencode) |
+| `packages/util`          | `@stier-ai/util`          | Shared crypto, Zod schemas, ID generation — used by all backend packages                                                          |
+| `packages/sdk/js`        | `@stier-ai/sdk`           | Auto-generated TypeScript client (do not hand-edit `src/gen/`)                                                                    |
+| `packages/script`        | `@stier-ai/script`        | Ops scripts: deploy, migrate, seed                                                                                                |
 
 ### Key Data Flows
 

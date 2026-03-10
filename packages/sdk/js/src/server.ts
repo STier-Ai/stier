@@ -1,8 +1,7 @@
 import {type Config} from './gen/types.gen.js'
 import {spawn} from 'node:child_process'
 
-// kilocode_change start - Merge existing STIER_CONFIG_CONTENT with new config
-// This preserves Kilocode-injected modes when spawning nested CLI instances
+// Merge existing STIER_CONFIG_CONTENT with new config to preserve injected modes
 function mergeConfig(
 	existing: Config | undefined,
 	incoming: Config | undefined,
@@ -38,7 +37,6 @@ export function buildConfigEnv(config?: Config): string {
 	const merged = mergeConfig(parseExistingConfig(), config)
 	return JSON.stringify(merged)
 }
-// kilocode_change end
 
 export type ServerOptions = {
 	hostname?: string
@@ -75,13 +73,11 @@ export async function createStierServer(options?: ServerOptions) {
 	if (options.config?.logLevel)
 		args.push(`--log-level=${options.config.logLevel}`)
 
-	// kilocode_change start
-	const proc = spawn(`kilo`, args, {
-		// kilocode_change end
+	const proc = spawn(`opencode`, args, {
 		signal: options.signal,
 		env: {
 			...process.env,
-			STIER_CONFIG_CONTENT: buildConfigEnv(options.config), // kilocode_change
+			STIER_CONFIG_CONTENT: buildConfigEnv(options.config),
 		},
 	})
 
@@ -98,9 +94,7 @@ export async function createStierServer(options?: ServerOptions) {
 			output += chunk.toString()
 			const lines = output.split('\n')
 			for (const line of lines) {
-				// kilocode_change start
-				if (line.startsWith('kilo server listening')) {
-					// kilocode_change end
+				if (line.startsWith('opencode server listening')) {
 					const match = line.match(/on\s+(https?:\/\/[^\s]+)/)
 					if (!match) {
 						throw new Error(`Failed to parse server url from output: ${line}`)
@@ -158,14 +152,12 @@ export function createStierTui(options?: TuiOptions) {
 		args.push(`--agent=${options.agent}`)
 	}
 
-	// kilocode_change start
-	const proc = spawn(`kilo`, args, {
-		// kilocode_change end
+	const proc = spawn(`opencode`, args, {
 		signal: options?.signal,
 		stdio: 'inherit',
 		env: {
 			...process.env,
-			STIER_CONFIG_CONTENT: buildConfigEnv(options?.config), // kilocode_change
+			STIER_CONFIG_CONTENT: buildConfigEnv(options?.config),
 		},
 	})
 
