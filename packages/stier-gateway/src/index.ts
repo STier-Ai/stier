@@ -14,6 +14,7 @@ export type Env = {
 	API_SERVICE: Fetcher
 	AI?: Ai
 	FREE_DAILY_LIMIT?: string
+	GLOBAL_DAILY_LIMIT?: string
 }
 
 type Variables = {userId: string}
@@ -340,6 +341,21 @@ app.get('/v1/models', async c => {
 	return c.json({object: 'list', data: [...deduped, ...FREE_MODEL_ENTRIES]})
 })
 
+/** Check per-user global daily request limit and increment in KV. */
+async function checkGlobalRateLimit(
+	userId: string,
+	kv: KVNamespace,
+	dailyLimit: number,
+): Promise<{allowed: boolean; remaining: number}> {
+	const today = new Date().toISOString().slice(0, 10)
+	const key = `rateLimit:${userId}:${today}`
+	const stored = await kv.get(key)
+	const used = stored ? parseInt(stored, 10) : 0
+	if (used >= dailyLimit) return {allowed: false, remaining: 0}
+	await kv.put(key, String(used + 1), {expirationTtl: 86400})
+	return {allowed: true, remaining: dailyLimit - used - 1}
+}
+
 app.post('/v1/chat/completions', async c => {
 	const userId = await authenticateKey(
 		c.req.header('Authorization'),
@@ -347,6 +363,25 @@ app.post('/v1/chat/completions', async c => {
 	)
 	if (!userId)
 		return c.json({error: {message: 'Unauthorized', type: 'auth_error'}}, 401)
+
+	// Global rate limit check
+	const globalLimit = parseInt(c.env.GLOBAL_DAILY_LIMIT ?? '1000', 10)
+	const globalQuota = await checkGlobalRateLimit(
+		userId,
+		c.env.KEY_INDEX,
+		globalLimit,
+	)
+	if (!globalQuota.allowed) {
+		return c.json(
+			{
+				error: {
+					message: `Global daily limit of ${globalLimit} requests reached. Resets at midnight UTC. Upgrade to Pro for higher limits.`,
+					type: 'rate_limit_error',
+				},
+			},
+			429,
+		)
+	}
 
 	const req = (await c.req.json()) as ChatCompletionRequest
 	const {provider: providerId, model} = parseModel(req.model)

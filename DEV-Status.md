@@ -133,20 +133,27 @@ Applied migrations:
 1. **Verify email delivery** — confirm Resend domain setup; test newsletter end-to-end
 2. **Usage analytics page** — charts for token usage over time
 3. **Model listing endpoint polish** — `/v1/models` returns all BYOK + free models merged
+4. **Global per-user rate limiting** — enforce daily request limits at gateway level
+5. **Provider health checks** — show live status per provider on status page
 
 ### Medium Impact
 
-4. **Pricing/plans page** — document free tier limits vs future paid tiers
-5. **Provider health checks** — show live status per provider on status page
-6. **Rate limiting** — global per-user request rate limit at gateway level
+6. **Pricing/plans page** — accurately document free tier vs coming soon paid tiers
+7. **Embeddings support** — `/v1/embeddings` via Workers AI and OpenAI plugins
+8. **Image generation support** — `/v1/images/generations` via Kivest and Workers AI
+9. **Function calling support** — support `tools` / `tool_choice` across major providers
+10. **Multimodal chat support** — enable image inputs for Gemini and GPT-4o models
 
 ### Lower Priority / Future
 
 11. **Custom domain** — move from `.workers.dev` to `stier.ai`
-12. **Stripe integration** — paid plans for higher quotas
-13. **More free providers** — evaluate HuggingFace Inference API (free tier)
-14. **Embeddings endpoint** — `/v1/embeddings` via Workers AI
-15. **Image generation** — `/v1/images/generations` via Kivest image models
+12. **Stripe integration** — paid plans for higher quotas and enterprise tier
+13. **Custom Model Aliases** — allow users to map shortnames to any provider/model
+14. **IP Whitelisting** — restrict API key usage to specific CIDR ranges
+15. **User Teams** — collaborative projects and shared billing
+16. **Request Replay** — re-run previous requests directly from logs for debugging
+17. **Durable Objects** — for real-time monitoring and higher-performance rate limiting
+18. **SDK expansion** — support Python, Go, and Rust SDKs
 
 ---
 
