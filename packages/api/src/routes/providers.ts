@@ -8,6 +8,75 @@ import {getDb, schema} from '../db/index'
 import {eq, and} from 'drizzle-orm'
 import {Hono} from 'hono'
 
+type ValidationResult = {ok: true} | {ok: false; message: string}
+
+async function validateProviderKey(
+	provider: string,
+	apiKey: string,
+): Promise<ValidationResult> {
+	const PROVIDER_NAMES: Record<string, string> = {
+		openai: 'OpenAI',
+		gemini: 'Gemini',
+		anthropic: 'Anthropic',
+		openrouter: 'OpenRouter',
+	}
+
+	try {
+		let res: Response
+
+		switch (provider) {
+			case 'openai':
+				res = await fetch('https://api.openai.com/v1/models', {
+					headers: {Authorization: `Bearer ${apiKey}`},
+				})
+				break
+			case 'gemini':
+				res = await fetch(
+					`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=1`,
+				)
+				break
+			case 'anthropic':
+				res = await fetch('https://api.anthropic.com/v1/models', {
+					headers: {
+						'x-api-key': apiKey,
+						'anthropic-version': '2023-06-01',
+					},
+				})
+				break
+			case 'openrouter':
+				res = await fetch('https://openrouter.ai/api/v1/auth/key', {
+					headers: {Authorization: `Bearer ${apiKey}`},
+				})
+				break
+			default:
+				// No lightweight validation available for other providers
+				return {ok: true}
+		}
+
+		// Transient errors — let the save proceed
+		if (res.status === 429 || res.status >= 500) return {ok: true}
+
+		// Auth failure = the key is genuinely invalid
+		const isAuthError =
+			res.status === 401 ||
+			res.status === 403 ||
+			// Gemini returns 400 for malformed key format
+			(provider === 'gemini' && res.status === 400)
+		if (isAuthError) {
+			const name = PROVIDER_NAMES[provider] ?? provider
+			return {
+				ok: false,
+				message: `Invalid ${name} API key. Please check it is correct and try again.`,
+			}
+		}
+
+		return {ok: true}
+	} catch {
+		// Network error — don't block the save
+		return {ok: true}
+	}
+}
+
 export const providersRouter = new Hono<{Bindings: Env; Variables: Variables}>()
 providersRouter.get('/', jwtMiddleware, async c => {
 	const payload = c.get('jwtPayload')
@@ -49,7 +118,11 @@ providersRouter.post('/', jwtMiddleware, async c => {
 	if (!encryptionKey)
 		return c.json({error: 'Server misconfigured: ENCRYPTION_KEY missing'}, 500)
 
-	const encryptedKey = await encrypt(apiKey, encryptionKey)
+	const trimmedKey = apiKey.trim()
+	const validation = await validateProviderKey(provider, trimmedKey)
+	if (!validation.ok) return c.json({error: validation.message}, 422)
+
+	const encryptedKey = await encrypt(trimmedKey, encryptionKey)
 	const db = getDb(c.env.DB.withSession('first-primary'))
 	const existing = await db
 		.select({id: schema.providerKeys.id})

@@ -189,21 +189,25 @@ function formatGatewayError(message: string, selectedModel: string): string {
 		return 'No provider API key is configured for this model. Add it in Dashboard > Providers.'
 	}
 
-	if (
-		selectedModel.startsWith('gemini/') &&
-		lower.includes('401') &&
-		(lower.includes('gemini error') ||
-			lower.includes('provider request failed'))
-	) {
-		return 'Gemini API key was rejected (401). Update your Gemini key in Dashboard > Providers.'
-	}
-
-	if (lower.includes('provider key service error')) {
-		return 'Provider key lookup failed. Please retry, then re-save your provider key if this persists.'
-	}
-
 	if (lower.includes('provider api key rejected')) {
-		return 'Provider API key rejected. Update the matching provider key in Dashboard > Providers.'
+		// Gateway message format: "Provider API key rejected for {provider}. Update it in Dashboard > Providers."
+		const match = message.match(/Provider API key rejected for (\w[\w-]*)\./)
+		const rawProvider = match?.[1]
+		const PROVIDER_DISPLAY: Record<string, string> = {
+			openai: 'OpenAI',
+			gemini: 'Gemini',
+			anthropic: 'Anthropic',
+			openrouter: 'OpenRouter',
+			groq: 'Groq',
+			mistral: 'Mistral',
+		}
+		const displayName = rawProvider
+			? (PROVIDER_DISPLAY[rawProvider] ?? rawProvider)
+			: null
+		if (displayName) {
+			return `Your ${displayName} API key was rejected. Update it in Dashboard → Providers.`
+		}
+		return 'Provider API key rejected. Update the matching provider key in Dashboard → Providers.'
 	}
 
 	if (
