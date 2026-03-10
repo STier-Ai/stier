@@ -23,7 +23,9 @@ function NotificationsCard(props: {user: UserProfile; onUpdate: () => void}) {
 	const [msg, setMsg] = createSignal<{type: 'ok' | 'err'; text: string} | null>(
 		null,
 	)
-	const [enabled, setEnabled] = createSignal(props.user.emailNotifications)
+	const [enabled, setEnabled] = createSignal(
+		untrack(() => props.user.emailNotifications),
+	)
 
 	async function handleToggle(val: boolean) {
 		setLoading(true)

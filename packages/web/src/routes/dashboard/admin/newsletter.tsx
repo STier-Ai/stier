@@ -1,7 +1,7 @@
 import {DashboardLayout} from '~/components/layout/DashboardLayout'
 import {Card, CardHeader} from '~/components/ui/Card'
 import {Button} from '~/components/ui/Button'
-import {Show, createSignal} from 'solid-js'
+import {createSignal, Show} from 'solid-js'
 import {admin} from '~/lib/api'
 
 export default function AdminNewsletter() {
@@ -87,12 +87,14 @@ export default function AdminNewsletter() {
 
 					{error() && <p class="mt-3 text-xs text-red-500">{error()}</p>}
 
-					{result() && (
-						<div class="mt-3 p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-xs text-green-400">
-							Sent to {result()!.sent} / {result()!.total} recipients
-							{result()!.failed > 0 ? ` (${result()!.failed} failed)` : ''}
-						</div>
-					)}
+					<Show when={result()}>
+						{r => (
+							<div class="mt-3 p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-xs text-green-400">
+								Sent to {r().sent} / {r().total} recipients
+								{r().failed > 0 ? ` (${r().failed} failed)` : ''}
+							</div>
+						)}
+					</Show>
 
 					<div class="mt-4 flex items-center gap-3">
 						<Button
