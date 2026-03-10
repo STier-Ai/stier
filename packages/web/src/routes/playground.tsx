@@ -12,18 +12,8 @@ const GATEWAY_URL =
 type ModelOption = {id: string; label: string}
 type ProviderId = 'openai' | 'gemini' | 'anthropic' | 'openrouter'
 
-const MODELS_DEV_URL = 'https://models.dev/api.json'
 const MODEL_CACHE_KEY = 'stier:playground:models:v1'
 const MODEL_CACHE_TTL_MS = 3 * 24 * 60 * 60 * 1000
-const LIGHTWEIGHT_KEYWORDS = [
-	'mini',
-	'nano',
-	'haiku',
-	'flash',
-	'lite',
-	'small',
-	'free',
-]
 const PROVIDER_ORDER: ProviderId[] = [
 	'openai',
 	'gemini',
@@ -31,60 +21,19 @@ const PROVIDER_ORDER: ProviderId[] = [
 	'openrouter',
 ]
 
-const CURATED_MODELS: Record<ProviderId, Array<{id: string; label: string}>> = {
-	openai: [
-		{id: 'gpt-4o-mini', label: 'GPT-4o Mini'},
-		{id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini'},
-		{id: 'gpt-4.1-nano', label: 'GPT-4.1 Nano'},
-	],
-	gemini: [
-		{id: 'gemini-2.5-flash-preview-05-20', label: 'Gemini 2.5 Flash Preview'},
-		{id: 'gemini-2.5-pro-preview-06-05', label: 'Gemini 2.5 Pro Preview'},
-		{id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
-		{id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
-		{id: 'gemini-1.5-flash-8b', label: 'Gemini 1.5 Flash 8B'},
-	],
-	anthropic: [
-		{id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
-		{id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5'},
-	],
-	openrouter: [
-		{id: 'auto', label: 'OpenRouter Auto'},
-		{id: 'minimax/minimax-m2.5', label: 'MiniMax M2.5'},
-		{id: 'google/gemini-2.0-flash-lite-001', label: 'Gemini 2.0 Flash Lite'},
-	],
-}
-
 const FALLBACK_MODELS: ModelOption[] = [
 	{id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini'},
 	{id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 Mini'},
-	{
-		id: 'gemini/gemini-2.5-flash-preview-05-20',
-		label: 'Gemini 2.5 Flash Preview',
-	},
+	{id: 'gemini/gemini-2.5-flash', label: 'Gemini 2.5 Flash'},
+	{id: 'gemini/gemini-2.0-flash', label: 'Gemini 2.0 Flash'},
 	{id: 'gemini/gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite'},
 	{id: 'anthropic/claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku'},
 	{id: 'openrouter/auto', label: 'OpenRouter Auto'},
-	{id: 'openrouter/minimax/minimax-m2.5', label: 'MiniMax M2.5'},
 ]
-
-type ModelsDevProvider = {
-	models?: Record<string, {id?: string; name?: string}>
-}
 
 type ModelsCachePayload = {
 	fetchedAt: number
 	models: ModelOption[]
-}
-
-function normalizeProviderModel(provider: string, modelId: string): string {
-	if (modelId.startsWith(`${provider}/`)) return modelId
-	return `${provider}/${modelId}`
-}
-
-function isLightweightModel(text: string): boolean {
-	const lower = text.toLowerCase()
-	return LIGHTWEIGHT_KEYWORDS.some(keyword => lower.includes(keyword))
 }
 
 function dedupeModels(models: ModelOption[]): ModelOption[] {
@@ -144,38 +93,32 @@ function writeModelCache(models: ModelOption[]): void {
 	}
 }
 
-async function fetchLightweightModels(): Promise<ModelOption[]> {
-	const res = await fetch(MODELS_DEV_URL)
-	if (!res.ok) {
-		throw new Error(`Model catalog fetch failed (${res.status})`)
+async function fetchModelsFromGateway(apiKey: string): Promise<ModelOption[]> {
+	const res = await fetch(`${GATEWAY_URL}/v1/models`, {
+		headers: {Authorization: `Bearer ${apiKey}`},
+	})
+	if (!res.ok) throw new Error(`Gateway models fetch failed (${res.status})`)
+	const data = (await res.json()) as {
+		data: Array<{id: string; owned_by?: string}>
+	}
+	if (!Array.isArray(data.data)) return []
+
+	const toLabel = (id: string): string => {
+		const slash = id.indexOf('/')
+		if (slash === -1) return id
+		const modelPart = id.slice(slash + 1)
+		return modelPart
+			.split(/[-/]/)
+			.map(w => w.charAt(0).toUpperCase() + w.slice(1))
+			.join(' ')
 	}
 
-	const payload = (await res.json()) as Record<string, ModelsDevProvider>
-	const providers = ['openai', 'gemini', 'anthropic', 'openrouter']
-	const result: ModelOption[] = []
-	for (const providerId of PROVIDER_ORDER) {
-		for (const model of CURATED_MODELS[providerId]) {
-			result.push({
-				id: normalizeProviderModel(providerId, model.id),
-				label: model.label,
-			})
-		}
-	}
+	const models: ModelOption[] = data.data.map(m => ({
+		id: m.id,
+		label: toLabel(m.id),
+	}))
 
-	for (const providerId of providers) {
-		const provider = payload[providerId]
-		if (!provider?.models) continue
-
-		for (const [rawId, model] of Object.entries(provider.models)) {
-			const modelId = model.id ?? rawId
-			const fullId = normalizeProviderModel(providerId, modelId)
-			const label = model.name?.trim() || fullId
-			if (!isLightweightModel(`${fullId} ${label}`)) continue
-			result.push({id: fullId, label})
-		}
-	}
-
-	return sortModelsByProvider(dedupeModels(result)).slice(0, 36)
+	return sortModelsByProvider(dedupeModels(models))
 }
 
 type Message = {role: 'user' | 'assistant'; content: string}
@@ -291,10 +234,13 @@ export default function Playground() {
 			)
 		}
 
-		void fetchLightweightModels()
+		const keyToUse = saved?.trim()
+		if (!keyToUse) return
+
+		void fetchModelsFromGateway(keyToUse)
 			.then(fetched => {
 				if (fetched.length === 0) return
-				setModelOptions(sortModelsByProvider(fetched))
+				setModelOptions(fetched)
 				writeModelCache(fetched)
 				setModel(current =>
 					fetched.some(candidate => candidate.id === current)

@@ -59,11 +59,16 @@ export class GeminiProvider implements LLMProvider {
 	readonly id = 'gemini'
 	readonly name = 'Google Gemini'
 
-	private static MODELS: ProviderModel[] = [
+	private static readonly FALLBACK_MODELS: ProviderModel[] = [
 		{
-			id: 'gemini-2.0-flash-lite',
-			name: 'Gemini 2.0 Flash Lite',
+			id: 'gemini-2.5-flash',
+			name: 'Gemini 2.5 Flash',
 			contextWindow: 1_048_576,
+		},
+		{
+			id: 'gemini-2.5-pro',
+			name: 'Gemini 2.5 Pro',
+			contextWindow: 2_097_152,
 		},
 		{
 			id: 'gemini-2.0-flash',
@@ -71,32 +76,43 @@ export class GeminiProvider implements LLMProvider {
 			contextWindow: 1_048_576,
 		},
 		{
-			id: 'gemini-1.5-flash-8b',
-			name: 'Gemini 1.5 Flash 8B',
-			contextWindow: 1_048_576,
-		},
-		{
-			id: 'gemini-2.5-flash-preview-05-20',
-			name: 'Gemini 2.5 Flash Preview',
-			contextWindow: 1_048_576,
-		},
-		{
-			id: 'gemini-2.5-pro-preview-06-05',
-			name: 'Gemini 2.5 Pro Preview',
-			contextWindow: 2_097_152,
-		},
-		{id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', contextWindow: 2_097_152},
-		{
-			id: 'gemini-1.5-flash',
-			name: 'Gemini 1.5 Flash',
+			id: 'gemini-2.0-flash-lite',
+			name: 'Gemini 2.0 Flash Lite',
 			contextWindow: 1_048_576,
 		},
 	]
 
 	private static readonly BASE_URL = 'https://generativelanguage.googleapis.com'
 
-	async models(_ctx: ProviderContext): Promise<ProviderModel[]> {
-		return GeminiProvider.MODELS
+	async models(ctx: ProviderContext): Promise<ProviderModel[]> {
+		try {
+			const res = await fetch(
+				`${GeminiProvider.BASE_URL}/v1beta/models?key=${ctx.apiKey}&pageSize=200`,
+			)
+			if (!res.ok) return GeminiProvider.FALLBACK_MODELS
+			const data = (await res.json()) as {
+				models?: Array<{
+					name: string
+					displayName?: string
+					inputTokenLimit?: number
+					supportedGenerationMethods?: string[]
+				}>
+			}
+			if (!Array.isArray(data.models)) return GeminiProvider.FALLBACK_MODELS
+			return data.models
+				.filter(m =>
+					Array.isArray(m.supportedGenerationMethods)
+						? m.supportedGenerationMethods.includes('generateContent')
+						: false,
+				)
+				.map(m => ({
+					id: m.name.replace(/^models\//, ''),
+					name: m.displayName ?? m.name.replace(/^models\//, ''),
+					contextWindow: m.inputTokenLimit,
+				}))
+		} catch {
+			return GeminiProvider.FALLBACK_MODELS
+		}
 	}
 
 	async chat(

@@ -10,7 +10,7 @@ export class AnthropicProvider implements LLMProvider {
 	readonly id = 'anthropic'
 	readonly name = 'Anthropic'
 
-	private static MODELS: ProviderModel[] = [
+	private static readonly FALLBACK_MODELS: ProviderModel[] = [
 		{
 			id: 'claude-3-5-haiku-latest',
 			name: 'Claude 3.5 Haiku',
@@ -22,17 +22,38 @@ export class AnthropicProvider implements LLMProvider {
 			name: 'Claude Sonnet 4.5',
 			contextWindow: 200_000,
 		},
-		{
-			id: 'claude-haiku-3-5',
-			name: 'Claude Haiku 3.5 (legacy id)',
-			contextWindow: 200_000,
-		},
 	]
 
 	private static readonly BASE_URL = 'https://api.anthropic.com'
 
-	async models(_ctx: ProviderContext): Promise<ProviderModel[]> {
-		return AnthropicProvider.MODELS
+	async models(ctx: ProviderContext): Promise<ProviderModel[]> {
+		try {
+			const res = await fetch(`${AnthropicProvider.BASE_URL}/v1/models`, {
+				headers: {
+					'x-api-key': ctx.apiKey,
+					'anthropic-version': '2023-06-01',
+				},
+			})
+			if (!res.ok) return AnthropicProvider.FALLBACK_MODELS
+			const data = (await res.json()) as {
+				data?: Array<{
+					id: string
+					display_name?: string
+					type?: string
+					context_window?: number
+				}>
+			}
+			if (!Array.isArray(data.data)) return AnthropicProvider.FALLBACK_MODELS
+			return data.data
+				.filter(m => m.type === 'model' || m.type === undefined)
+				.map(m => ({
+					id: m.id,
+					name: m.display_name ?? m.id,
+					contextWindow: m.context_window,
+				}))
+		} catch {
+			return AnthropicProvider.FALLBACK_MODELS
+		}
 	}
 
 	async chat(

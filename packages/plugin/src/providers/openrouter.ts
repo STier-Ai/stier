@@ -19,13 +19,26 @@ export class OpenRouterProvider implements LLMProvider {
 		})
 		if (!res.ok) return []
 		const data = (await res.json()) as {
-			data: Array<{id: string; name: string; context_length?: number}>
+			data: Array<{
+				id: string
+				name: string
+				context_length?: number
+				architecture?: {modality?: string}
+			}>
 		}
-		return data.data.map(m => ({
-			id: m.id,
-			name: m.name,
-			contextWindow: m.context_length,
-		}))
+		return data.data
+			.filter(
+				m =>
+					!m.id.endsWith(':free') &&
+					(m.architecture?.modality === 'text->text' ||
+						m.architecture?.modality === undefined),
+			)
+			.slice(0, 100)
+			.map(m => ({
+				id: m.id,
+				name: m.name,
+				contextWindow: m.context_length,
+			}))
 	}
 
 	async chat(

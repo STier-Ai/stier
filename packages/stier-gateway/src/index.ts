@@ -1,5 +1,5 @@
-import {parseModel, getProvider, allProviders} from '@stier-ai/plugin'
 import type {ChatCompletionRequest} from '@stier-ai/util/schema'
+import {parseModel, getProvider} from '@stier-ai/plugin'
 import {sha256Hex} from '@stier-ai/util/crypto'
 import {cors} from 'hono/cors'
 import {Hono} from 'hono'
@@ -135,88 +135,123 @@ function logUsage(
 
 // ─── OpenAI-compat routes ────────────────────────────────────────────────────
 
+const wellKnown = [
+	{id: 'openai/gpt-4o', object: 'model', created: 0, owned_by: 'openai'},
+	{id: 'openai/gpt-4o-mini', object: 'model', created: 0, owned_by: 'openai'},
+	{id: 'openai/gpt-4.1-mini', object: 'model', created: 0, owned_by: 'openai'},
+	{id: 'openai/o1', object: 'model', created: 0, owned_by: 'openai'},
+	{
+		id: 'gemini/gemini-2.5-flash',
+		object: 'model',
+		created: 0,
+		owned_by: 'google',
+	},
+	{
+		id: 'gemini/gemini-2.5-pro',
+		object: 'model',
+		created: 0,
+		owned_by: 'google',
+	},
+	{
+		id: 'gemini/gemini-2.0-flash',
+		object: 'model',
+		created: 0,
+		owned_by: 'google',
+	},
+	{
+		id: 'gemini/gemini-2.0-flash-lite',
+		object: 'model',
+		created: 0,
+		owned_by: 'google',
+	},
+	{
+		id: 'anthropic/claude-sonnet-4-5',
+		object: 'model',
+		created: 0,
+		owned_by: 'anthropic',
+	},
+	{
+		id: 'anthropic/claude-3-5-haiku-latest',
+		object: 'model',
+		created: 0,
+		owned_by: 'anthropic',
+	},
+	{id: 'openrouter/auto', object: 'model', created: 0, owned_by: 'openrouter'},
+]
+
 app.get('/v1/models', async c => {
-	const models = allProviders().flatMap(p =>
-		p.id !== 'workers-ai'
-			? []
-			: [
-					{
-						id: `${p.id}/auto`,
-						name: 'Workers AI',
-						created: 0,
-						owned_by: 'cloudflare',
-					},
-				],
+	const userId = await authenticateKey(
+		c.req.header('Authorization'),
+		c.env.KEY_INDEX,
 	)
 
-	// Add well-known model stubs for each provider
-	const wellKnown = [
-		{id: 'openai/gpt-4o', object: 'model', created: 0, owned_by: 'openai'},
-		{id: 'openai/gpt-4o-mini', object: 'model', created: 0, owned_by: 'openai'},
-		{
-			id: 'openai/gpt-4.1-mini',
-			object: 'model',
-			created: 0,
-			owned_by: 'openai',
-		},
-		{id: 'openai/o1', object: 'model', created: 0, owned_by: 'openai'},
-		{
-			id: 'gemini/gemini-2.0-flash',
-			object: 'model',
-			created: 0,
-			owned_by: 'google',
-		},
-		{
-			id: 'gemini/gemini-2.0-flash-lite',
-			object: 'model',
-			created: 0,
-			owned_by: 'google',
-		},
-		{
-			id: 'gemini/gemini-1.5-pro',
-			object: 'model',
-			created: 0,
-			owned_by: 'google',
-		},
-		{
-			id: 'gemini/gemini-2.5-flash-preview-05-20',
-			object: 'model',
-			created: 0,
-			owned_by: 'google',
-		},
-		{
-			id: 'gemini/gemini-2.5-pro-preview-06-05',
-			object: 'model',
-			created: 0,
-			owned_by: 'google',
-		},
-		{
-			id: 'anthropic/claude-sonnet-4-5',
-			object: 'model',
-			created: 0,
-			owned_by: 'anthropic',
-		},
-		{
-			id: 'anthropic/claude-3-5-haiku-latest',
-			object: 'model',
-			created: 0,
-			owned_by: 'anthropic',
-		},
-		{
-			id: 'openrouter/auto',
-			object: 'model',
-			created: 0,
-			owned_by: 'openrouter',
-		},
-		{
-			id: 'openrouter/minimax/minimax-m2.5',
-			object: 'model',
-			created: 0,
-			owned_by: 'openrouter',
-		},
-	]
+	if (!userId) {
+		return c.json({object: 'list', data: wellKnown})
+	}
 
-	return c.json({object: 'list', data: [...models, ...wellKnown]})
+	// Fetch models from all providers the user has configured, in parallel
+	const PROVIDER_IDS = ['openai', 'gemini', 'anthropic', 'openrouter'] as const
+	const PROVIDER_OWNED_BY: Record<string, string> = {
+		openai: 'openai',
+		gemini: 'google',
+		anthropic: 'anthropic',
+		openrouter: 'openrouter',
+	}
+
+	const aiGatewayBaseUrl = `https://gateway.ai.cloudflare.com/v1/${c.env.ACCOUNT_ID}/${c.env.GATEWAY_ID}`
+
+	const results = await Promise.allSettled(
+		PROVIDER_IDS.map(async providerId => {
+			const keyResult = await fetchProviderKey(
+				userId,
+				providerId,
+				c.env.API_URL,
+				c.env.INTERNAL_SECRET,
+				c.env.API_SERVICE,
+			)
+			if (!keyResult.ok) return []
+
+			const plugin = getProvider(providerId)
+			if (!plugin) return []
+
+			const ctx = {
+				apiKey: keyResult.apiKey,
+				aiGatewayBaseUrl,
+				accountId: c.env.ACCOUNT_ID,
+				gatewayId: c.env.GATEWAY_ID,
+			}
+
+			const timeout = new Promise<never>((_, reject) =>
+				setTimeout(() => reject(new Error('timeout')), 7000),
+			)
+			const providerModels = await Promise.race([plugin.models(ctx), timeout])
+
+			return providerModels.map(m => ({
+				id: `${providerId}/${m.id}`,
+				object: 'model',
+				created: 0,
+				owned_by: PROVIDER_OWNED_BY[providerId] ?? providerId,
+			}))
+		}),
+	)
+
+	const dynamicModels = results.flatMap(r =>
+		r.status === 'fulfilled' ? r.value : [],
+	)
+
+	if (dynamicModels.length === 0) {
+		return c.json({object: 'list', data: wellKnown})
+	}
+
+	// Deduplicate by id
+	const seen = new Set<string>()
+	const deduped = dynamicModels.filter(m => {
+		if (seen.has(m.id)) return false
+		seen.add(m.id)
+		return true
+	})
+
+	return c.json({object: 'list', data: deduped})
 })
 
 app.post('/v1/chat/completions', async c => {
