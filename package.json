@@ -70,6 +70,7 @@
 		"lint": "bun run turbo lint",
 		"lint:fix": "bun run turbo lint:fix",
 		"migrate": "bun run turbo migrate",
+		"test": "bun run turbo test --continue",
 		"typecheck": "bun turbo typecheck"
 	},
 	"prettier": "@involvex/prettier-config",
