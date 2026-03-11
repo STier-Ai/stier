@@ -1,3 +1,4 @@
+import {NotificationBell} from '~/components/layout/NotificationBell'
 import {createSignal, onMount, Show} from 'solid-js'
 import {isAuthenticated, auth} from '~/lib/api'
 import {toggleTheme, theme} from '~/lib/theme'
@@ -111,6 +112,9 @@ export function Navbar() {
 								</>
 							}
 						>
+							<Show when={loggedIn()}>
+								<NotificationBell />
+							</Show>
 							<a href="/dashboard">
 								<Button variant="outline" size="sm">
 									Dashboard

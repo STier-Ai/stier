@@ -198,3 +198,35 @@ export const supportTicketReplies = sqliteTable(
 		index('support_ticket_replies_created_idx').on(t.createdAt),
 	],
 )
+
+export const notifications = sqliteTable(
+	'notifications',
+	{
+		id: text('id').primaryKey(),
+		title: text('title').notNull(),
+		body: text('body').notNull(),
+		type: text('type').notNull().default('info'), // info | warning | success | error
+		target: text('target').notNull().default('all'), // all | pro | free
+		createdAt: integer('created_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+		expiresAt: integer('expires_at', {mode: 'timestamp_ms'}),
+	},
+	t => [index('notifications_created_idx').on(t.createdAt)],
+)
+
+export const notificationReads = sqliteTable(
+	'notification_reads',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, {onDelete: 'cascade'}),
+		notificationId: text('notification_id')
+			.notNull()
+			.references(() => notifications.id, {onDelete: 'cascade'}),
+		readAt: integer('read_at', {mode: 'timestamp_ms'})
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	t => [index('notification_reads_user_idx').on(t.userId)],
+)

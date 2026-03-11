@@ -1,15 +1,34 @@
 import type {Env} from '../index'
 import {Resend} from 'resend'
 
-function getResend(env: Env): Resend {
-	return new Resend(env.RESEND_API_KEY)
+interface ResendSendParams {
+	to: string
+	subject: string
+	html: string
+	text: string
 }
 
-function getFromAddress(env: Env): string {
-	// Use verified custom domain when available; falls back to Resend's shared
-	// test sender. Swap RESEND_FROM_EMAIL to e.g. "noreply@yourdomain.com"
-	// once a custom domain is verified in Resend.
-	return env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev'
+async function sendEmail(env: Env, params: ResendSendParams): Promise<void> {
+	const apiKey = env.RESEND_API_KEY
+	if (!apiKey) {
+		console.error('[email] RESEND_API_KEY is not configured')
+		return
+	}
+
+	const resend = new Resend(apiKey)
+	const from = 'S-Tier AI <onboarding@resend.dev>'
+
+	const {error} = await resend.emails.send({
+		from,
+		to: [params.to],
+		subject: params.subject,
+		html: params.html,
+		text: params.text,
+	})
+
+	if (error) {
+		console.error('[email] Resend send failed', {to: params.to, error})
+	}
 }
 
 export async function sendVerificationEmail(
@@ -17,14 +36,10 @@ export async function sendVerificationEmail(
 	to: string,
 	token: string,
 ): Promise<void> {
-	const resend = getResend(env)
-	const from = getFromAddress(env)
 	const verifyUrl = `${env.WEB_URL}/verify-email?token=${token}`
-
-	const {error} = await resend.emails.send({
-		from,
-		to: [to],
-		subject: 'Verify your stier-ai email address',
+	await sendEmail(env, {
+		to,
+		subject: 'Verify your S-Tier AI email address',
 		html: `
 			<p>Hi,</p>
 			<p>Thanks for registering. Click the link below to verify your email address:</p>
@@ -33,10 +48,6 @@ export async function sendVerificationEmail(
 		`,
 		text: `Verify your email: ${verifyUrl}\n\nThis link expires in 24 hours.`,
 	})
-
-	if (error) {
-		console.error('[email] sendVerificationEmail failed', {to, error})
-	}
 }
 
 export async function sendPasswordResetEmail(
@@ -44,14 +55,10 @@ export async function sendPasswordResetEmail(
 	to: string,
 	token: string,
 ): Promise<void> {
-	const resend = getResend(env)
-	const from = getFromAddress(env)
 	const resetUrl = `${env.WEB_URL}/reset-password?token=${token}`
-
-	const {error} = await resend.emails.send({
-		from,
-		to: [to],
-		subject: 'Reset your stier-ai password',
+	await sendEmail(env, {
+		to,
+		subject: 'Reset your S-Tier AI password',
 		html: `
 			<p>Hi,</p>
 			<p>You requested a password reset. Click the link below:</p>
@@ -60,8 +67,4 @@ export async function sendPasswordResetEmail(
 		`,
 		text: `Reset your password: ${resetUrl}\n\nThis link expires in 1 hour.`,
 	})
-
-	if (error) {
-		console.error('[email] sendPasswordResetEmail failed', {to, error})
-	}
 }

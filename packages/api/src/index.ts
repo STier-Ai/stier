@@ -1,4 +1,5 @@
 import {subscriptionsRouter} from './routes/subscriptions'
+import {notificationsRouter} from './routes/notifications'
 import {referralsRouter} from './routes/referrals'
 import {providersRouter} from './routes/providers'
 import type {JwtPayload} from './middleware/jwt'
@@ -30,8 +31,7 @@ export type Env = {
 	WEB_URL: string
 	// PayPal.me payment link (e.g. "https://paypal.me/yourusername")
 	PAYPAL_ME: string
-	RESEND_API_KEY: string
-	RESEND_FROM_EMAIL?: string
+	RESEND_API_KEY?: string
 	STRIPE_SECRET_KEY: string
 	STRIPE_WEBHOOK_SECRET: string
 	STRIPE_PRO_PRICE_ID: string
@@ -73,6 +73,7 @@ app.route('/referrals', referralsRouter)
 app.route('/subscriptions', subscriptionsRouter)
 app.route('/admin', adminRouter)
 app.route('/tickets', ticketsRouter)
+app.route('/notifications', notificationsRouter)
 
 app.get('/health', c => c.json({ok: true, service: 'stier-api'}))
 

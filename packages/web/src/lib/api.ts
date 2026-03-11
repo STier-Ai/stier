@@ -351,6 +351,46 @@ export const admin = {
 			method: 'POST',
 			body: JSON.stringify({subject, body}),
 		}),
+	createNotification: (
+		title: string,
+		body: string,
+		type: 'info' | 'warning' | 'success' | 'error',
+		target?: 'all' | 'pro' | 'free',
+		expiresAt?: string,
+	) =>
+		req<{ok: boolean; id: string}>('/admin/notifications', {
+			method: 'POST',
+			body: JSON.stringify({
+				title,
+				body,
+				type,
+				target: target ?? 'all',
+				expiresAt,
+			}),
+		}),
+}
+
+// ─── Notifications ──────────────────────────────────────────────
+export type AppNotification = {
+	id: string
+	title: string
+	body: string
+	type: 'info' | 'warning' | 'success' | 'error'
+	target: 'all' | 'pro' | 'free'
+	createdAt: string
+	expiresAt: string | null
+	read: boolean
+}
+
+export const notifications = {
+	list: () => req<AppNotification[]>('/notifications'),
+	unreadCount: () => req<{count: number}>('/notifications/unread-count'),
+	markRead: (id: string) =>
+		req<{ok: boolean}>(`/notifications/${id}/read`, {method: 'POST'}),
+	markAllRead: () =>
+		req<{ok: boolean; marked: number}>('/notifications/read-all', {
+			method: 'POST',
+		}),
 }
 
 // ─── Subscriptions ───────────────────────────────────────────────

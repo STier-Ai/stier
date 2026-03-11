@@ -501,65 +501,34 @@ adminRouter.post('/users/:id/plan', async c => {
 	return c.json({ok: true, plan, status})
 })
 
-/** POST /admin/newsletter - send email newsletter to opted-in users */
-adminRouter.post('/newsletter', async c => {
+/** POST /admin/notifications - create an in-app broadcast notification */
+adminRouter.post('/notifications', async c => {
 	const body = await c.req.json().catch(() => null)
-	const subject = (body as {subject?: unknown})?.subject
-	const htmlBody = (body as {body?: unknown})?.body
-	if (typeof subject !== 'string' || !subject.trim())
-		return c.json({error: 'subject is required'}, 400)
-	if (typeof htmlBody !== 'string' || !htmlBody.trim())
+	const title = (body as {title?: unknown})?.title
+	const notifBody = (body as {body?: unknown})?.body
+	const type = (body as {type?: unknown})?.type ?? 'info'
+	const target = (body as {target?: unknown})?.target ?? 'all'
+	const expiresAt = (body as {expiresAt?: unknown})?.expiresAt
+
+	if (typeof title !== 'string' || !title.trim())
+		return c.json({error: 'title is required'}, 400)
+	if (typeof notifBody !== 'string' || !notifBody.trim())
 		return c.json({error: 'body is required'}, 400)
-	if (!c.env.RESEND_API_KEY)
-		return c.json({error: 'RESEND_API_KEY is not configured'}, 500)
+	if (!['info', 'warning', 'success', 'error'].includes(type as string))
+		return c.json({error: 'type must be info|warning|success|error'}, 400)
 
 	const db = getDb(c.env.DB)
-	const recipients = await db
-		.select({email: schema.users.email})
-		.from(schema.users)
-		.where(eq(schema.users.emailNotifications, true))
-		.all()
+	const id = crypto.randomUUID()
 
-	if (recipients.length === 0)
-		return c.json({
-			sent: 0,
-			failed: 0,
-			total: 0,
-			message: 'No opted-in recipients',
-		})
+	await db.insert(schema.notifications).values({
+		id,
+		title: title.trim(),
+		body: notifBody.trim(),
+		type: type as string,
+		target: (target as string) ?? 'all',
+		createdAt: new Date(),
+		expiresAt: expiresAt ? new Date(expiresAt as string) : undefined,
+	})
 
-	let sent = 0
-	let failed = 0
-
-	for (const {email} of recipients) {
-		try {
-			const res = await fetch('https://api.resend.com/emails', {
-				method: 'POST',
-				headers: {
-					Authorization: `Bearer ${c.env.RESEND_API_KEY}`,
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({
-					from:
-						c.env.RESEND_FROM_EMAIL ??
-						`S-Tier <${c.env.GMAIL ?? 'noreply@stier.ai'}>`,
-					to: [email],
-					subject: subject.trim(),
-					html: htmlBody,
-				}),
-			})
-			if (res.ok) {
-				sent++
-			} else {
-				failed++
-				const errText = await res.text().catch(() => ``)
-				console.error(`Failed to send newsletter to ${email}:`, errText)
-			}
-		} catch (err) {
-			failed++
-			console.error(`Error sending newsletter to ${email}:`, err)
-		}
-	}
-
-	return c.json({sent, failed, total: recipients.length})
+	return c.json({ok: true, id})
 })

@@ -4,32 +4,49 @@ import {Button} from '~/components/ui/Button'
 import {createSignal, Show} from 'solid-js'
 import {admin} from '~/lib/api'
 
-export default function AdminNewsletter() {
-	const [subject, setSubject] = createSignal('')
+type NotifType = 'info' | 'warning' | 'success' | 'error'
+
+const TYPE_OPTIONS: {value: NotifType; label: string; color: string}[] = [
+	{value: 'info', label: 'ℹ Info', color: 'text-blue-400'},
+	{value: 'warning', label: '⚠ Warning', color: 'text-yellow-400'},
+	{value: 'success', label: '✓ Success', color: 'text-green-400'},
+	{value: 'error', label: '✕ Error', color: 'text-red-400'},
+]
+
+export default function AdminNotifications() {
+	const [title, setTitle] = createSignal('')
 	const [body, setBody] = createSignal('')
+	const [type, setType] = createSignal<NotifType>('info')
+	const [expiresAt, setExpiresAt] = createSignal('')
 	const [loading, setLoading] = createSignal(false)
-	const [result, setResult] = createSignal<{
-		sent: number
-		failed: number
-		total: number
-	} | null>(null)
+	const [result, setResult] = createSignal<{ok: boolean; id: string} | null>(
+		null,
+	)
 	const [error, setError] = createSignal<string | null>(null)
 
 	async function handleSend() {
-		if (!subject().trim() || !body().trim()) {
-			setError('Subject and body are required.')
+		if (!title().trim() || !body().trim()) {
+			setError('Title and body are required.')
 			return
 		}
 		setLoading(true)
 		setError(null)
 		setResult(null)
 		try {
-			const r = await admin.sendNewsletter(subject().trim(), body().trim())
+			const r = await admin.createNotification(
+				title().trim(),
+				body().trim(),
+				type(),
+				'all',
+				expiresAt() || undefined,
+			)
 			setResult(r)
-			setSubject('')
+			setTitle('')
 			setBody('')
+			setExpiresAt('')
+			setType('info')
 		} catch (e) {
-			setError(e instanceof Error ? e.message : 'Failed to send newsletter')
+			setError(e instanceof Error ? e.message : 'Failed to create notification')
 		} finally {
 			setLoading(false)
 		}
@@ -39,49 +56,90 @@ export default function AdminNewsletter() {
 		<DashboardLayout>
 			<div class="max-w-2xl">
 				<h1 class="text-2xl font-bold text-[var(--fg)] mb-1">
-					Send Newsletter
+					Broadcast Notification
 				</h1>
 				<p class="text-sm text-[var(--fg-muted)] mb-6">
-					Send an email to all users who have opted in to email notifications.
+					Send an in-app notification to all users. It will appear in their
+					postbox icon in the navbar.
 				</p>
 
 				<Card>
 					<CardHeader
-						title="Compose newsletter"
-						description="HTML is supported in the body."
+						title="Compose notification"
+						description="Notifications appear immediately for all logged-in users."
 					/>
 					<div class="mt-4 flex flex-col gap-4">
 						<div>
 							<label
 								class="block text-xs font-medium text-[var(--fg-muted)] mb-1"
-								for="nl-subject"
+								for="n-title"
 							>
-								Subject
+								Title
 							</label>
 							<input
-								id="nl-subject"
+								id="n-title"
 								type="text"
-								value={subject()}
-								onInput={e => setSubject(e.currentTarget.value)}
-								placeholder="Newsletter subject..."
+								value={title()}
+								onInput={e => setTitle(e.currentTarget.value)}
+								placeholder="Notification title..."
 								class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] placeholder:text-[var(--fg-muted)]"
 							/>
 						</div>
+
 						<div>
 							<label
 								class="block text-xs font-medium text-[var(--fg-muted)] mb-1"
-								for="nl-body"
+								for="n-body"
 							>
-								Body (HTML)
+								Message
 							</label>
 							<textarea
-								id="nl-body"
+								id="n-body"
 								value={body()}
 								onInput={e => setBody(e.currentTarget.value)}
-								placeholder="<p>Hello!</p>"
-								rows={10}
-								class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] placeholder:text-[var(--fg-muted)] font-mono resize-y"
+								placeholder="Notification message body..."
+								rows={4}
+								class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] placeholder:text-[var(--fg-muted)] resize-y"
 							/>
+						</div>
+
+						<div class="flex gap-4">
+							<div class="flex-1">
+								<label class="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+									Type
+								</label>
+								<div class="flex gap-2 flex-wrap">
+									{TYPE_OPTIONS.map(opt => (
+										<button
+											class={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+												type() === opt.value
+													? 'border-[var(--primary)] bg-[var(--primary)]/10 ' +
+														opt.color
+													: 'border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--fg-muted)]'
+											}`}
+											onClick={() => setType(opt.value)}
+										>
+											{opt.label}
+										</button>
+									))}
+								</div>
+							</div>
+
+							<div>
+								<label
+									class="block text-xs font-medium text-[var(--fg-muted)] mb-1"
+									for="n-expires"
+								>
+									Expires (optional)
+								</label>
+								<input
+									id="n-expires"
+									type="datetime-local"
+									value={expiresAt()}
+									onInput={e => setExpiresAt(e.currentTarget.value)}
+									class="px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+								/>
+							</div>
 						</div>
 					</div>
 
@@ -90,8 +148,7 @@ export default function AdminNewsletter() {
 					<Show when={result()}>
 						{r => (
 							<div class="mt-3 p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-xs text-green-400">
-								Sent to {r().sent} / {r().total} recipients
-								{r().failed > 0 ? ` (${r().failed} failed)` : ''}
+								✓ Notification broadcast to all users (ID: {r().id})
 							</div>
 						)}
 					</Show>
@@ -100,12 +157,12 @@ export default function AdminNewsletter() {
 						<Button
 							size="sm"
 							onClick={handleSend}
-							disabled={loading() || !subject().trim() || !body().trim()}
+							disabled={loading() || !title().trim() || !body().trim()}
 						>
-							{loading() ? 'Sending...' : 'Send newsletter'}
+							{loading() ? 'Sending…' : 'Broadcast notification'}
 						</Button>
 						<p class="text-xs text-[var(--fg-muted)]">
-							Only sent to users with email notifications enabled.
+							Visible to all logged-in users immediately.
 						</p>
 					</div>
 				</Card>

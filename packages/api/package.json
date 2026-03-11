@@ -28,6 +28,6 @@
 		"@cloudflare/workers-types": "4.20260307.1",
 		"drizzle-kit": "0.31.9",
 		"typescript": "5.9.3",
-		"wrangler": "4.71.0"
+		"wrangler": "catalog:"
 	}
 }
