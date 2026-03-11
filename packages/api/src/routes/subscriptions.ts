@@ -13,7 +13,7 @@ export const subscriptionsRouter = new Hono<{
 
 function getStripe(env: Env) {
 	return new Stripe(env.STRIPE_SECRET_KEY, {
-		apiVersion: '2026-02-25.clover' as any,
+		apiVersion: '2026-02-25.clover' as Stripe.LatestApiVersion,
 		httpClient: Stripe.createFetchHttpClient(),
 	})
 }
@@ -195,7 +195,7 @@ subscriptionsRouter.post('/webhook', async c => {
 				stripeSubscriptionId: session.subscription as string,
 				stripePriceId: subscription.items.data[0]?.price.id,
 				currentPeriodEnd: new Date(
-					(subscription as any).current_period_end * 1000,
+					(subscription.items.data[0]?.current_period_end ?? 0) * 1000,
 				),
 			})
 			break
@@ -222,7 +222,7 @@ subscriptionsRouter.post('/webhook', async c => {
 						plan,
 						status: subscription.status === 'active' ? 'active' : 'pending',
 						currentPeriodEnd: new Date(
-							(subscription as any).current_period_end * 1000,
+							(subscription.items.data[0]?.current_period_end ?? 0) * 1000,
 						),
 						updatedAt: new Date(),
 					})

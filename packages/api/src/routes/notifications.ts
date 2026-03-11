@@ -1,4 +1,4 @@
-import {eq, and, desc, isNull, or, gt, isNotNull} from 'drizzle-orm'
+import {eq, and, desc, isNull, or, gt} from 'drizzle-orm'
 import {jwtMiddleware} from '../middleware/jwt'
 import type {Env, Variables} from '../index'
 import {getDb, schema} from '../db/index'

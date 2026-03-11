@@ -1,3 +1,4 @@
+import {AICopilotButton} from '~/components/ai-copilot/AICopilotButton'
 import {createSignal, Show, type JSX} from 'solid-js'
 import {toggleTheme, theme} from '~/lib/theme'
 import {Sidebar} from './Sidebar'
@@ -73,6 +74,8 @@ export function DashboardLayout(props: DashboardLayoutProps) {
 				{/* Page content */}
 				<main class="flex-1 p-4 md:p-8 overflow-y-auto">{props.children}</main>
 			</div>
+
+			<AICopilotButton />
 		</div>
 	)
 }
