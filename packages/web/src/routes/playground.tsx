@@ -405,7 +405,7 @@ export default function Playground() {
 									if (idx >= 0 && next[idx]) {
 										next[idx] = {
 											...next[idx],
-											content: next[idx]!.content + delta,
+											content: next[idx]?.content + delta,
 										}
 									}
 									return next
@@ -478,8 +478,9 @@ export default function Playground() {
 									onInput={handleApiKeyChange}
 								/>
 							</div>
-							<Show when={ownKeys()?.keys && ownKeys()!.keys.length > 0}>
+							<Show when={(ownKeys()?.keys?.length ?? 0) > 0}>
 								<select
+									title="Select one of your saved API keys"
 									class="h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-2 text-xs text-[var(--fg)] outline-none focus:border-[var(--primary)]"
 									onChange={e => selectOwnKey(e.currentTarget.value)}
 									value=""
@@ -487,7 +488,7 @@ export default function Playground() {
 									<option value="" disabled selected>
 										Pick one...
 									</option>
-									<For each={ownKeys()?.keys}>
+									<For each={ownKeys()?.keys ?? []}>
 										{k => <option value={k.id}>{k.name || k.prefix}</option>}
 									</For>
 								</select>
