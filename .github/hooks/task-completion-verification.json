@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "windows": ".\\scripts\\init-verification-state.ps1",
+        "linux": "./scripts/init-verification-state.sh",
+        "osx": "./scripts/init-verification-state.sh",
+        "cwd": ".github/hooks",
+        "timeout": 10
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "windows": ".\\scripts\\track-verification-command.ps1",
+        "linux": "./scripts/track-verification-command.sh",
+        "osx": "./scripts/track-verification-command.sh",
+        "cwd": ".github/hooks",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "windows": ".\\scripts\\enforce-task-completion.ps1",
+        "linux": "./scripts/enforce-task-completion.sh",
+        "osx": "./scripts/enforce-task-completion.sh",
+        "cwd": ".github/hooks",
+        "timeout": 15
+      }
+    ]
+  }
+}

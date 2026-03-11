@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "./scripts/init-verification-state.sh",
+        "powershell": "./scripts/init-verification-state.ps1",
+        "cwd": ".github/hooks",
+        "timeoutSec": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "./scripts/track-verification-command.sh",
+        "powershell": "./scripts/track-verification-command.ps1",
+        "cwd": ".github/hooks",
+        "timeoutSec": 15
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "./scripts/enforce-task-completion.sh",
+        "powershell": "./scripts/enforce-task-completion.ps1",
+        "cwd": ".github/hooks",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

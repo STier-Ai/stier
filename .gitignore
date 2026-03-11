@@ -34,6 +34,7 @@ target
 # Local dev files
 opencode-dev
 logs/
+.github/hooks/logs/
 *.bun-build
 
 # Telemetry ID
