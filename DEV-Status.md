@@ -12,12 +12,12 @@ A **zero-budget, BYOK LLM API gateway** running entirely on Cloudflare's free ti
 
 ## Live Workers
 
-| Worker      | URL                                        | Status  |
-| ----------- | ------------------------------------------ | ------- |
-| Web (SPA)   | https://web.stier-ai.workers.dev           | ✅ Live |
-| API         | https://api.stier-ai.workers.dev           | ✅ Live |
-| Gateway     | https://stier-gateway.stier-ai.workers.dev | ✅ Live |
-| Status page | https://status-page.stier-ai.workers.dev   | ✅ Live |
+| Worker      | URL                                          | Status  |
+| ----------- | -------------------------------------------- | ------- |
+| Web (SPA)   | <https://web.stier-ai.workers.dev>           | ✅ Live |
+| API         | <https://api.stier-ai.workers.dev>           | ✅ Live |
+| Gateway     | <https://stier-gateway.stier-ai.workers.dev> | ✅ Live |
+| Status page | <https://status-page.stier-ai.workers.dev>   | ✅ Live |
 
 ---
 
@@ -139,22 +139,22 @@ Applied migrations:
 
 ### Medium Impact
 
-6. **Pricing/plans page** — accurately document free tier vs coming soon paid tiers
-7. **Embeddings support** — `/v1/embeddings` via Workers AI and OpenAI plugins
-8. **Image generation support** — `/v1/images/generations` via Kivest and Workers AI
-9. **Function calling support** — support `tools` / `tool_choice` across major providers
-10. **Multimodal chat support** — enable image inputs for Gemini and GPT-4o models
+1. **Pricing/plans page** — accurately document free tier vs coming soon paid tiers
+2. **Embeddings support** — `/v1/embeddings` via Workers AI and OpenAI plugins
+3. **Image generation support** — `/v1/images/generations` via Kivest and Workers AI
+4. **Function calling support** — support `tools` / `tool_choice` across major providers
+5. **Multimodal chat support** — enable image inputs for Gemini and GPT-4o models
 
 ### Lower Priority / Future
 
-11. **Custom domain** — move from `.workers.dev` to `stier.ai`
-12. **Stripe integration** — paid plans for higher quotas and enterprise tier
-13. **Custom Model Aliases** — allow users to map shortnames to any provider/model
-14. **IP Whitelisting** — restrict API key usage to specific CIDR ranges
-15. **User Teams** — collaborative projects and shared billing
-16. **Request Replay** — re-run previous requests directly from logs for debugging
-17. **Durable Objects** — for real-time monitoring and higher-performance rate limiting
-18. **SDK expansion** — support Python, Go, and Rust SDKs
+1. **Custom domain** — move from `.workers.dev` to `stier.ai`
+2. **Stripe integration** — paid plans for higher quotas and enterprise tier
+3. **Custom Model Aliases** — allow users to map shortnames to any provider/model
+4. **IP Whitelisting** — restrict API key usage to specific CIDR ranges
+5. **User Teams** — collaborative projects and shared billing
+6. **Request Replay** — re-run previous requests directly from logs for debugging
+7. **Durable Objects** — for real-time monitoring and higher-performance rate limiting
+8. **SDK expansion** — support Python, Go, and Rust SDKs
 
 ---
 

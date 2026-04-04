@@ -125,13 +125,13 @@ bun test --coverage
 
 ```json
 {
-	"ai": "5.0.124",
-	"hono": "4.10.7",
-	"solid-js": "1.9.10",
-	"drizzle-orm": "1.0.0-beta.12-a5629fb",
-	"zod": "4.3.6",
-	"tailwindcss": "4.1.11",
-	"@openauthjs/openauth": "0.0.0-20250322224806"
+ "ai": "5.0.124",
+ "hono": "4.10.7",
+ "solid-js": "1.9.10",
+ "drizzle-orm": "1.0.0-beta.12-a5629fb",
+ "zod": "4.3.6",
+ "tailwindcss": "4.1.11",
+ "@openauthjs/openauth": "0.0.0-20250322224806"
 }
 ```
 
@@ -151,9 +151,9 @@ bun test --coverage
 ```typescript
 // Good
 interface User {
-	id: string
-	name: string
-	email: string
+ id: string
+ name: string
+ email: string
 }
 
 // Avoid
@@ -177,11 +177,11 @@ const user: any = getUser()
 
 ```jsonc
 {
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "my-worker",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-01-01",
-	"compatibility_flags": ["nodejs_compat_v2"],
+ "$schema": "./node_modules/wrangler/config-schema.json",
+ "name": "my-worker",
+ "main": "src/index.ts",
+ "compatibility_date": "2026-01-01",
+ "compatibility_flags": ["nodejs_compat_v2"],
 }
 ```
 
@@ -297,11 +297,11 @@ app.delete('/api/users/:id', deleteUser)
 ```typescript
 // Good
 try {
-	const result = await service.doSomething()
-	return result
+ const result = await service.doSomething()
+ return result
 } catch (error) {
-	console.error('[ServiceName] Error:', error)
-	throw error // Or handle gracefully
+ console.error('[ServiceName] Error:', error)
+ throw error // Or handle gracefully
 }
 ```
 
