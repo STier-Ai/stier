@@ -109,8 +109,8 @@ npm install @stier-ai/sdk
 import {createStierClient} from '@stier-ai/sdk'
 
 const client = createStierClient({
- baseUrl: 'https://stier-gateway.stier-ai.workers.dev',
- headers: {Authorization: 'Bearer sk-stier-YOUR_KEY'},
+	baseUrl: 'https://stier-gateway.stier-ai.workers.dev',
+	headers: {Authorization: 'Bearer sk-stier-YOUR_KEY'},
 })
 
 // List available models
@@ -118,21 +118,21 @@ const models = await client.listModels()
 
 // Chat completion (streaming)
 const response = await fetch(
- 'https://stier-gateway.stier-ai.workers.dev/v1/chat/completions',
- {
-  method: 'POST',
-  headers: {
-   Authorization: 'Bearer sk-stier-YOUR_KEY',
-   'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-   model: 'gemini/gemini-2.0-flash',
-   messages: [
-    {role: 'user', content: 'Explain Cloudflare Workers in one paragraph.'},
-   ],
-   stream: true,
-  }),
- },
+	'https://stier-gateway.stier-ai.workers.dev/v1/chat/completions',
+	{
+		method: 'POST',
+		headers: {
+			Authorization: 'Bearer sk-stier-YOUR_KEY',
+			'Content-Type': 'application/json',
+		},
+		body: JSON.stringify({
+			model: 'gemini/gemini-2.0-flash',
+			messages: [
+				{role: 'user', content: 'Explain Cloudflare Workers in one paragraph.'},
+			],
+			stream: true,
+		}),
+	},
 )
 ```
 
@@ -142,13 +142,13 @@ const response = await fetch(
 import OpenAI from 'openai'
 
 const client = new OpenAI({
- apiKey: 'sk-stier-YOUR_KEY',
- baseURL: 'https://stier-gateway.stier-ai.workers.dev/v1',
+	apiKey: 'sk-stier-YOUR_KEY',
+	baseURL: 'https://stier-gateway.stier-ai.workers.dev/v1',
 })
 
 const completion = await client.chat.completions.create({
- model: 'anthropic/claude-3-5-haiku-latest',
- messages: [{role: 'user', content: 'Hello from stier!'}],
+	model: 'anthropic/claude-3-5-haiku-latest',
+	messages: [{role: 'user', content: 'Hello from stier!'}],
 })
 ```
 
