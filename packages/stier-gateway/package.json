@@ -18,7 +18,7 @@
 	"dependencies": {
 		"@stier-ai/plugin": "workspace:*",
 		"@stier-ai/util": "workspace:*",
-		"hono": "4.12.10",
+		"hono": "4.12.21",
 		"zod": "4.3.6"
 	},
 	"devDependencies": {
